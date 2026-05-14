@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>异动监控 - 实时财经系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .abnormal-header {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .alert-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-right: 15px;
+        }
+        
+        .abnormal-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 6px solid;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        
+        .abnormal-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        
+        .abnormal-card.price { border-color: #f43f5e; }
+        .abnormal-card.volume { border-color: #8b5cf6; }
+        .abnormal-card.speed { border-color: #10b981; }
+        .abnormal-card.limit { border-color: #f59e0b; }
+        
+        .abnormal-time {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .abnormal-symbol {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .abnormal-name {
+            color: #666;
+            margin-bottom: 15px;
+        }
+        
+        .abnormal-detail {
+            display: flex;
+            gap: 30px;
+            padding: 15px 0;
+            border-top: 1px solid #f0f0f0;
+            border-bottom: 1px solid #f0f0f0;
+            margin: 15px 0;
+        }
+        
+        .abnormal-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+        
+        .abnormal-label {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .abnormal-reason {
+            background: #fef2f2;
+            padding: 10px;
+            border-radius: 8px;
+            color: #f43f5e;
+        }
+        
+        .monitor-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0 auto 10px;
+        }
+        
+        .stat-circle.red {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+        
+        .stat-circle.blue {
+            background: #dbeafe;
+            color: #3b82f6;
+        }
+        
+        .stat-circle.green {
+            background: #d1fae5;
+            color: #10b981;
+        }
+        
+        .filter-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .filter-tag {
+            padding: 6px 16px;
+            background: #f3f4f6;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .filter-tag.active {
+            background: #f43f5e;
+            color: white;
+        }
+        
+        .filter-tag:hover {
+            background: #e5e7eb;
+        }
+        
+        .alert-level {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .level-high {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+        
+        .level-medium {
+            background: #fff3cd;
+            color: #f59e0b;
+        }
+        
+        .level-low {
+            background: #e0f2fe;
+            color: #0ea5e9;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>FinData Pro</h1>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item">
+                    <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link active"><i class="fas fa-eye"></i>实时监控</a>
+                </div>
+            </nav>
+            <div class="user-info">
+                <span class="live-indicator"></span>
+                <span>异动监控</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 页面标题 -->
+        <div class="abnormal-header">
+            <h1 style="font-size: 2rem; margin-bottom: 15px;"><i class="fas fa-exclamation-triangle"></i> 实时异动监控</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9;">监控市场中的价格异动、成交量异常、快速拉升等异常情况</p>
+            
+            <div style="display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap;">
+                <span class="alert-badge"><i class="fas fa-chart-line"></i> 价格异动: 12</span>
+                <span class="alert-badge"><i class="fas fa-chart-bar"></i> 成交量异常: 8</span>
+                <span class="alert-badge"><i class="fas fa-tachometer-alt"></i> 快速拉升: 5</span>
+                <span class="alert-badge"><i class="fas fa-bolt"></i> 涨停/跌停: 3</span>
+            </div>
+        </div>
+
+        <!-- 监控统计 -->
+        <div class="monitor-grid">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-line"></i> 实时异动趋势</span>
+                </div>
+                <div id="abnormalTrendChart" style="height: 250px;"></div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-pie"></i> 异动类型分布</span>
+                </div>
+                <div id="abnormalTypeChart" style="height: 250px;"></div>
+            </div>
+        </div>
+
+        <!-- 过滤栏 -->
+        <div class="filter-bar">
+            <span style="font-weight: 500;">异动类型:</span>
+            <span class="filter-tag active">全部</span>
+            <span class="filter-tag">价格异动</span>
+            <span class="filter-tag">成交量异常</span>
+            <span class="filter-tag">快速拉升</span>
+            <span class="filter-tag">涨停/跌停</span>
+            <span class="filter-tag">大单成交</span>
+            
+            <span style="font-weight: 500; margin-left: auto;">严重程度:</span>
+            <span class="filter-tag">高</span>
+            <span class="filter-tag">中</span>
+            <span class="filter-tag">低</span>
+            
+            <button class="btn btn-primary btn-sm">
+                <i class="fas fa-filter"></i> 应用过滤
+            </button>
+        </div>
+
+        <!-- 异动列表 -->
+        <h2 style="margin: 20px 0;"><i class="fas fa-bolt"></i> 最新异动</h2>
+        
+        <!-- 价格异动 -->
+        <div class="abnormal-card price">
+            <div class="abnormal-time">
+                <i class="far fa-clock"></i> 10:32:45
+                <span class="alert-level level-high" style="margin-left: 15px;">高严重度</span>
+            </div>
+            <div class="abnormal-symbol">300750 <span style="font-size: 0.9rem; color: #666; margin-left: 10px;">宁德时代</span></div>
+            <div class="abnormal-detail">
+                <div>
+                    <div class="abnormal-value" style="color: #f43f5e;">+8.23%</div>
+                    <div class="abnormal-label">瞬间涨幅</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">198.45 → 214.78</div>
+                    <div class="abnormal-label">价格变化</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">2.3亿</div>
+                    <div class="abnormal-label">成交额</div>
+                </div>
+            </div>
+            <div class="abnormal-reason">
+                <i class="fas fa-info-circle"></i> 疑似机构大单买入，1分钟内成交2.3亿
+            </div>
+        </div>
+
+        <!-- 成交量异常 -->
+        <div class="abnormal-card volume">
+            <div class="abnormal-time">
+                <i class="far fa-clock"></i> 10:28:23
+                <span class="alert-level level-medium" style="margin-left: 15px;">中严重度</span>
+            </div>
+            <div class="abnormal-symbol">600519 <span style="font-size: 0.9rem; color: #666; margin-left: 10px;">贵州茅台</span></div>
+            <div class="abnormal-detail">
+                <div>
+                    <div class="abnormal-value" style="color: #8b5cf6;">+356%</div>
+                    <div class="abnormal-label">成交量增幅</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">12.8万 → 58.4万</div>
+                    <div class="abnormal-label">成交量变化</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">9.8亿</div>
+                    <div class="abnormal-label">成交额</div>
+                </div>
+            </div>
+            <div class="abnormal-reason">
+                <i class="fas fa-info-circle"></i> 成交量突然放大，超过5日均量3.5倍
+            </div>
+        </div>
+
+        <!-- 快速拉升 -->
+        <div class="abnormal-card speed">
+            <div class="abnormal-time">
+                <i class="far fa-clock"></i> 10:15:56
+                <span class="alert-level level-high" style="margin-left: 15px;">高严重度</span>
+            </div>
+            <div class="abnormal-symbol">002475 <span style="font-size: 0.9rem; color: #666; margin-left: 10px;">立讯精密</span></div>
+            <div class="abnormal-detail">
+                <div>
+                    <div class="abnormal-value" style="color: #10b981;">+5.67%</div>
+                    <div class="abnormal-label">3分钟涨幅</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">32.56 → 34.41</div>
+                    <div class="abnormal-label">价格变化</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">8900万</div>
+                    <div class="abnormal-label">资金流入</div>
+                </div>
+            </div>
+            <div class="abnormal-reason">
+                <i class="fas fa-info-circle"></i> 快速拉升，斜率超过45度，主动性买盘持续
+            </div>
+        </div>
+
+        <!-- 涨停 -->
+        <div class="abnormal-card limit">
+            <div class="abnormal-time">
+                <i class="far fa-clock"></i> 10:08:34
+                <span class="alert-level level-high" style="margin-left: 15px;">高严重度</span>
+            </div>
+            <div class="abnormal-symbol">300308 <span style="font-size: 0.9rem; color: #666; margin-left: 10px;">中际旭创</span></div>
+            <div class="abnormal-detail">
+                <div>
+                    <div class="abnormal-value" style="color: #f59e0b;">涨停</div>
+                    <div class="abnormal-label">封板状态</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">89.56 → 98.52</div>
+                    <div class="abnormal-label">价格变化</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">45.6万手</div>
+                    <div class="abnormal-label">封单量</div>
+                </div>
+            </div>
+            <div class="abnormal-reason">
+                <i class="fas fa-info-circle"></i> 10:08强势涨停，封单45.6万手
+            </div>
+        </div>
+
+        <!-- 大单成交 -->
+        <div class="abnormal-card volume">
+            <div class="abnormal-time">
+                <i class="far fa-clock"></i> 09:58:12
+                <span class="alert-level level-medium" style="margin-left: 15px;">中严重度</span>
+            </div>
+            <div class="abnormal-symbol">000858 <span style="font-size: 0.9rem; color: #666; margin-left: 10px;">五粮液</span></div>
+            <div class="abnormal-detail">
+                <div>
+                    <div class="abnormal-value" style="color: #8b5cf6;">5000万</div>
+                    <div class="abnormal-label">单笔成交</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">买入</div>
+                    <div class="abnormal-label">方向</div>
+                </div>
+                <div>
+                    <div class="abnormal-value">158.32</div>
+                    <div class="abnormal-label">成交价</div>
+                </div>
+            </div>
+            <div class="abnormal-reason">
+                <i class="fas fa-info-circle"></i> 出现5000万大单买入，占当时成交量35%
+            </div>
+        </div>
+
+        <!-- 实时监控图表 -->
+        <div class="grid-2" style="margin-top: 30px;">
+            <div class="chart-container">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-line"></i> 实时异动监控 - 宁德时代分时</span>
+                </div>
+                <div id="realtimeMonitorChart" style="height: 300px;"></div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-list"></i> 异动统计</span>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>时间段</th>
+                            <th>价格异动</th>
+                            <th>成交量异常</th>
+                            <th>快速拉升</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>09:30-10:00</td><td>5</td><td>3</td><td>2</td></tr>
+                        <tr><td>10:00-10:30</td><td>8</td><td>5</td><td>3</td></tr>
+                        <tr><td>10:30-11:00</td><td>4</td><td>2</td><td>1</td></tr>
+                        <tr><td>11:00-11:30</td><td>3</td><td>1</td><td>0</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="../js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initAbnormalCharts();
+            startAbnormalMonitoring();
+        });
+
+        function initAbnormalCharts() {
+            // 异动趋势图
+            const trendChart = echarts.init(document.getElementById('abnormalTrendChart'));
+            trendChart.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: ['09:30', '10:00', '10:30', '11:00', '13:30', '14:00', '14:30', '15:00']
+                },
+                yAxis: { type: 'value' },
+                series: [
+                    {
+                        name: '价格异动',
+                        type: 'line',
+                        data: [2, 5, 8, 4, 6, 7, 5, 3],
+                        smooth: true,
+                        lineStyle: { color: '#f43f5e' }
+                    },
+                    {
+                        name: '成交量异常',
+                        type: 'line',
+                        data: [1, 3, 5, 2, 4, 5, 3, 2],
+                        smooth: true,
+                        lineStyle: { color: '#8b5cf6' }
+                    }
+                ]
+            });
+
+            // 异动类型分布
+            const typeChart = echarts.init(document.getElementById('abnormalTypeChart'));
+            typeChart.setOption({
+                tooltip: { trigger: 'item' },
+                legend: { orient: 'vertical', left: 'left' },
+                series: [{
+                    type: 'pie',
+                    radius: ['50%', '70%'],
+                    data: [
+                        { value: 12, name: '价格异动', itemStyle: { color: '#f43f5e' } },
+                        { value: 8, name: '成交量异常', itemStyle: { color: '#8b5cf6' } },
+                        { value: 5, name: '快速拉升', itemStyle: { color: '#10b981' } },
+                        { value: 3, name: '涨停/跌停', itemStyle: { color: '#f59e0b' } }
+                    ]
+                }]
+            });
+
+            // 实时监控分时图
+            const monitorChart = echarts.init(document.getElementById('realtimeMonitorChart'));
+            const times = [];
+            const prices = [];
+            for(let i = 0; i < 60; i++) {
+                times.push(`${i}m`);
+                prices.push(198 + Math.random() * 10);
+            }
+
+            monitorChart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: { data: times },
+                yAxis: {},
+                series: [{
+                    type: 'line',
+                    data: prices,
+                    smooth: true,
+                    lineStyle: { color: '#f43f5e', width: 2 },
+                    areaStyle: { color: 'rgba(244, 63, 94, 0.1)' },
+                    markPoint: {
+                        data: [
+                            { type: 'max', name: '异动高点' },
+                            { type: 'min', name: '异动低点' }
+                        ]
+                    }
+                }]
+            });
+
+            window.addEventListener('resize', () => {
+                trendChart.resize();
+                typeChart.resize();
+                monitorChart.resize();
+            });
+        }
+
+        function startAbnormalMonitoring() {
+            setInterval(() => {
+                // 模拟新的异动
+                const cards = document.querySelectorAll('.abnormal-card');
+                if (cards.length > 0) {
+                    const firstCard = cards[0];
+                    const timeSpan = firstCard.querySelector('.abnormal-time');
+                    if (timeSpan) {
+                        const timeText = timeSpan.innerHTML;
+                        const newTime = new Date().toLocaleTimeString().slice(0,8);
+                        timeSpan.innerHTML = timeSpan.innerHTML.replace(/\d{2}:\d{2}:\d{2}/, newTime);
+                    }
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

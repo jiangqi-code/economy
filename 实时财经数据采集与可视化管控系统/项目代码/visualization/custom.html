@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自定义图表 - 实时财经系统</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .custom-header {
+      background: linear-gradient(135deg, #9333ea, #c084fc);
+      color: white;
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 25px;
+    }
+
+    .chart-builder {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .chart-toolbox {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .tool-section {
+      margin-bottom: 25px;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 20px;
+    }
+
+    .tool-title {
+      font-weight: 600;
+      margin-bottom: 15px;
+      color: #334155;
+    }
+
+    .chart-type-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .chart-type-item {
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .chart-type-item:hover {
+      border-color: #9333ea;
+      background: #faf5ff;
+    }
+
+    .chart-type-item.active {
+      border-color: #9333ea;
+      background: #faf5ff;
+    }
+
+    .chart-type-item i {
+      font-size: 1.5rem;
+      color: #9333ea;
+      margin-bottom: 5px;
+    }
+
+    .data-field-item {
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: move;
+    }
+
+    .data-field-item i {
+      margin-right: 10px;
+      color: #9333ea;
+    }
+
+    .preview-area {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    #customChart {
+      height: 500px;
+      width: 100%;
+    }
+
+    .color-picker {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .color-option {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+
+    .color-option:hover {
+      transform: scale(1.1);
+    }
+
+    .color-option.selected {
+      border-color: #333;
+    }
+
+    .saved-charts {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .chart-thumbnail {
+      display: inline-block;
+      width: 200px;
+      padding: 15px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin: 0 10px 10px 0;
+      cursor: pointer;
+    }
+
+    .chart-thumbnail:hover {
+      border-color: #9333ea;
+      box-shadow: 0 4px 12px rgba(147, 51, 234, 0.1);
+    }
+  </style>
+</head>
+
+<body>
+  <header class="header">
+    <div class="nav-container">
+      <div class="logo">
+        <i class="fas fa-chart-line"></i>
+        <h1>FinData Pro</h1>
+      </div>
+      <nav class="nav-menu">
+        <div class="nav-item">
+          <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+        </div>
+        <div class="nav-item">
+          <a href="#" class="nav-link active"><i class="fas fa-chart-simple"></i>可视化报表</a>
+        </div>
+      </nav>
+      <div class="user-info">
+        <span class="live-indicator"></span>
+        <span>自定义图表</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- 页面标题 -->
+    <div class="custom-header">
+      <h1 style="font-size: 2rem; margin-bottom: 15px;"><i class="fas fa-paint-brush"></i> 自定义图表</h1>
+      <p style="font-size: 1.1rem; opacity: 0.9;">拖拽式图表生成器，自由组合数据维度，创建个性化图表</p>
+    </div>
+
+    <!-- 图表构建器 -->
+    <div class="chart-builder">
+      <!-- 左侧工具栏 -->
+      <div class="chart-toolbox">
+        <div class="tool-section">
+          <div class="tool-title">图表类型</div>
+          <div class="chart-type-grid">
+            <div class="chart-type-item active" data-type="line">
+              <i class="fas fa-chart-line"></i>
+              <div>折线图</div>
+            </div>
+            <div class="chart-type-item" data-type="bar">
+              <i class="fas fa-chart-bar"></i>
+              <div>柱状图</div>
+            </div>
+            <div class="chart-type-item" data-type="pie">
+              <i class="fas fa-chart-pie"></i>
+              <div>饼图</div>
+            </div>
+            <div class="chart-type-item" data-type="area">
+              <i class="fas fa-chart-area"></i>
+              <div>面积图</div>
+            </div>
+            <div class="chart-type-item" data-type="scatter">
+              <i class="fas fa-chart-scatter"></i>
+              <div>散点图</div>
+            </div>
+            <div class="chart-type-item" data-type="candlestick">
+              <i class="fas fa-chart-gantt"></i>
+              <div>K线图</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tool-section">
+          <div class="tool-title">数据字段</div>
+          <div class="data-field-item" draggable="true">
+            <i class="fas fa-calendar"></i>
+            日期
+          </div>
+          <div class="data-field-item" draggable="true">
+            <i class="fas fa-dollar-sign"></i>
+            开盘价
+          </div>
+          <div class="data-field-item" draggable="true">
+            <i class="fas fa-dollar-sign"></i>
+            收盘价
+          </div>
+          <div class="data-field-item" draggable="true">
+            <i class="fas fa-dollar-sign"></i>
+            最高价
+          </div>
+          <div class="data-field-item" draggable="true">
+            <i class="fas fa-dollar-sign"></i>
+            最低价
+          </div>
+          <div class="data-field-item" draggable="true">
+            <i class="fas fa-chart-bar"></i>
+            成交量
+          </div>
+        </div>
+
+        <div class="tool-section">
+          <div class="tool-title">颜色主题</div>
+          <div class="color-picker">
+            <div class="color-option selected" data-color="#00a86b" style="background: #00a86b;"></div>
+            <div class="color-option" data-color="#e63946" style="background: #e63946;"></div>
+            <div class="color-option" data-color="#ffb703" style="background: #ffb703;"></div>
+            <div class="color-option" data-color="#457b9d" style="background: #457b9d;"></div>
+            <div class="color-option" data-color="#1d3557" style="background: #1d3557;"></div>
+            <div class="color-option" data-color="#2a9d8f" style="background: #2a9d8f;"></div>
+            <div class="color-option" data-color="#f4a261" style="background: #f4a261;"></div>
+          </div>
+        </div>
+
+        <div class="tool-section">
+          <div class="tool-title">图表设置</div>
+          <div style="margin-bottom: 10px;">
+            <label style="display: flex; align-items: center;">
+              <input type="checkbox" checked> 显示图例
+            </label>
+          </div>
+          <div style="margin-bottom: 10px;">
+            <label style="display: flex; align-items: center;">
+              <input type="checkbox" checked> 显示网格
+            </label>
+          </div>
+          <div style="margin-bottom: 10px;">
+            <label style="display: flex; align-items: center;">
+              <input type="checkbox"> 平滑曲线
+            </label>
+          </div>
+          <div style="margin-bottom: 10px;">
+            <label style="display: flex; align-items: center;">
+              <input type="checkbox"> 面积填充
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="width: 100%;" onclick="applyCustomization()">
+          <i class="fas fa-sync-alt"></i> 应用设置
+        </button>
+      </div>
+
+      <!-- 右侧预览区 -->
+      <div class="preview-area">
+        <div class="card-header">
+          <span class="card-title">图表预览</span>
+          <div>
+            <button class="btn btn-primary btn-sm" onclick="saveChart()">
+              <i class="fas fa-save"></i> 保存图表
+            </button>
+            <button class="btn btn-success btn-sm" onclick="exportChart()">
+              <i class="fas fa-download"></i> 导出
+            </button>
+          </div>
+        </div>
+        <div id="customChart"></div>
+      </div>
+    </div>
+
+    <!-- 数据源选择 -->
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-database"></i> 数据源选择</span>
+      </div>
+      <div style="padding: 15px;">
+        <select class="filter-select" style="width: 250px;">
+          <option>贵州茅台 (600519) 历史数据</option>
+          <option>宁德时代 (300750) 历史数据</option>
+          <option>五粮液 (000858) 历史数据</option>
+          <option>中国平安 (601318) 历史数据</option>
+          <option>沪深300指数</option>
+        </select>
+        <select class="filter-select" style="width: 150px; margin-left: 15px;">
+          <option>日线</option>
+          <option>周线</option>
+          <option>月线</option>
+        </select>
+        <select class="filter-select" style="width: 150px; margin-left: 15px;">
+          <option>最近3个月</option>
+          <option>最近6个月</option>
+          <option>最近1年</option>
+          <option>最近3年</option>
+        </select>
+        <button class="btn btn-primary" style="margin-left: 15px;">
+          <i class="fas fa-download"></i> 加载数据
+        </button>
+      </div>
+    </div>
+
+    <!-- 已保存图表 -->
+    <div class="saved-charts">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-folder"></i> 已保存的图表</span>
+      </div>
+      <div style="padding: 15px;">
+        <div class="chart-thumbnail">
+          <i class="fas fa-chart-line" style="font-size: 2rem; color: #3b82f6;"></i>
+          <div style="margin-top: 10px;">茅台价格走势</div>
+          <div style="font-size: 0.8rem; color: #64748b;">2024-02-28</div>
+        </div>
+        <div class="chart-thumbnail">
+          <i class="fas fa-chart-bar" style="font-size: 2rem; color: #10b981;"></i>
+          <div style="margin-top: 10px;">成交量分析</div>
+          <div style="font-size: 0.8rem; color: #64748b;">2024-02-27</div>
+        </div>
+        <div class="chart-thumbnail">
+          <i class="fas fa-chart-pie" style="font-size: 2rem; color: #f59e0b;"></i>
+          <div style="margin-top: 10px;">行业分布</div>
+          <div style="font-size: 0.8rem; color: #64748b;">2024-02-26</div>
+        </div>
+        <div class="chart-thumbnail">
+          <i class="fas fa-chart-area" style="font-size: 2rem; color: #8b5cf6;"></i>
+          <div style="margin-top: 10px;">累积收益</div>
+          <div style="font-size: 0.8rem; color: #64748b;">2024-02-25</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 数据表格 -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-table"></i> 数据预览</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>开盘价</th>
+            <th>最高价</th>
+            <th>最低价</th>
+            <th>收盘价</th>
+            <th>成交量</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>2024-02-28</td>
+            <td>1680.00</td>
+            <td>1695.00</td>
+            <td>1678.50</td>
+            <td>1685.50</td>
+            <td>128.4万</td>
+          </tr>
+          <tr>
+            <td>2024-02-27</td>
+            <td>1675.50</td>
+            <td>1688.00</td>
+            <td>1670.20</td>
+            <td>1682.30</td>
+            <td>115.6万</td>
+          </tr>
+          <tr>
+            <td>2024-02-26</td>
+            <td>1668.80</td>
+            <td>1680.50</td>
+            <td>1665.30</td>
+            <td>1678.90</td>
+            <td>98.3万</td>
+          </tr>
+          <tr>
+            <td>2024-02-23</td>
+            <td>1670.00</td>
+            <td>1682.60</td>
+            <td>1666.80</td>
+            <td>1675.40</td>
+            <td>89.7万</td>
+          </tr>
+          <tr>
+            <td>2024-02-22</td>
+            <td>1655.60</td>
+            <td>1672.00</td>
+            <td>1652.30</td>
+            <td>1668.50</td>
+            <td>105.2万</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      initCustomChart();
+      initEventListeners();
+    });
+
+    let chartConfig = {
+      type: 'line',
+      color: '#00a86b',
+      showLegend: true,
+      showGrid: true,
+      smooth: true,
+      areaFill: true
+    };
+
+    function initCustomChart() {
+      const chart = echarts.init(document.getElementById('customChart'));
+
+      const dates = [];
+      const prices = [];
+      const volumes = [];
+
+      for (let i = 0; i < 30; i++) {
+        const date = new Date();
+        date.setDate(date.getDate() - (29 - i));
+        dates.push(date.toLocaleDateString().slice(5));
+        prices.push(1680 + Math.random() * 40);
+        volumes.push(Math.floor(Math.random() * 100 + 50));
+      }
+
+      const option = {
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'cross' }
+        },
+        legend: {
+          data: ['收盘价', '成交量'],
+          show: chartConfig.showLegend
+        },
+        grid: [
+          { left: '5%', right: '5%', height: '60%' },
+          { left: '5%', right: '5%', top: '70%', height: '20%' }
+        ],
+        xAxis: [
+          { type: 'category', data: dates, gridIndex: 0, show: chartConfig.showGrid },
+          { type: 'category', data: dates, gridIndex: 1, show: chartConfig.showGrid }
+        ],
+        yAxis: [
+          { type: 'value', gridIndex: 0, name: '价格', show: chartConfig.showGrid },
+          { type: 'value', gridIndex: 1, name: '成交量', show: chartConfig.showGrid }
+        ],
+        series: [
+          {
+            name: '收盘价',
+            type: chartConfig.type,
+            data: prices,
+            smooth: chartConfig.smooth,
+            lineStyle: { color: chartConfig.color, width: 3 },
+            areaStyle: chartConfig.areaFill ? { color: `rgba(${hexToRgb(chartConfig.color)}, 0.1)` } : undefined,
+            xAxisIndex: 0,
+            yAxisIndex: 0
+          },
+          {
+            name: '成交量',
+            type: 'bar',
+            data: volumes,
+            itemStyle: { color: '#94a3b8' },
+            xAxisIndex: 1,
+            yAxisIndex: 1
+          }
+        ]
+      };
+
+      chart.setOption(option);
+
+      window.chart = chart;
+      window.chartData = { dates, prices, volumes };
+    }
+
+    function initEventListeners() {
+      // 图表类型切换
+      document.querySelectorAll('.chart-type-item').forEach(item => {
+        item.addEventListener('click', function () {
+          document.querySelectorAll('.chart-type-item').forEach(i => i.classList.remove('active'));
+          this.classList.add('active');
+          chartConfig.type = this.dataset.type;
+          updateChart();
+        });
+      });
+
+      // 颜色选择
+      document.querySelectorAll('.color-option').forEach(item => {
+        item.addEventListener('click', function () {
+          document.querySelectorAll('.color-option').forEach(i => i.classList.remove('selected'));
+          this.classList.add('selected');
+          chartConfig.color = this.dataset.color;
+          updateChart();
+        });
+      });
+
+      // 图表设置
+      document.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+        checkbox.addEventListener('change', function () {
+          const id = this.parentElement.querySelector('label') ? this.parentElement.querySelector('label').textContent.trim() : '';
+          if (id.includes('显示图例')) {
+            chartConfig.showLegend = this.checked;
+          } else if (id.includes('显示网格')) {
+            chartConfig.showGrid = this.checked;
+          } else if (id.includes('平滑曲线')) {
+            chartConfig.smooth = this.checked;
+          } else if (id.includes('面积填充')) {
+            chartConfig.areaFill = this.checked;
+          }
+          updateChart();
+        });
+      });
+
+      // 数据源选择
+      document.querySelector('button:has(i.fa-download)').addEventListener('click', function () {
+        showNotification('数据已加载', 'success');
+        updateChart();
+      });
+    }
+
+    function updateChart() {
+      const chart = window.chart;
+      if (!chart) return;
+
+      const data = window.chartData;
+      const option = {
+        legend: {
+          show: chartConfig.showLegend
+        },
+        xAxis: [
+          { type: 'category', data: data.dates, gridIndex: 0, show: chartConfig.showGrid },
+          { type: 'category', data: data.dates, gridIndex: 1, show: chartConfig.showGrid }
+        ],
+        yAxis: [
+          { type: 'value', gridIndex: 0, name: '价格', show: chartConfig.showGrid },
+          { type: 'value', gridIndex: 1, name: '成交量', show: chartConfig.showGrid }
+        ],
+        series: [
+          {
+            name: '收盘价',
+            type: chartConfig.type === 'area' ? 'line' : chartConfig.type,
+            data: data.prices,
+            smooth: chartConfig.smooth,
+            lineStyle: { color: chartConfig.color, width: 3 },
+            areaStyle: (chartConfig.type === 'area' || chartConfig.areaFill) ? { color: `rgba(${hexToRgb(chartConfig.color)}, 0.1)` } : undefined,
+            xAxisIndex: 0,
+            yAxisIndex: 0
+          },
+          {
+            name: '成交量',
+            type: 'bar',
+            data: data.volumes,
+            itemStyle: { color: '#94a3b8' },
+            xAxisIndex: 1,
+            yAxisIndex: 1
+          }
+        ]
+      };
+
+      chart.setOption(option);
+      showNotification('图表已更新', 'success');
+    }
+
+    function applyCustomization() {
+      updateChart();
+    }
+
+    function saveChart() {
+      const name = prompt('请输入图表名称：');
+      if (name) {
+        showNotification(`图表 "${name}" 已保存`, 'success');
+      }
+    }
+
+    function exportChart() {
+      const chart = window.chart;
+      if (chart) {
+        const url = chart.getDataURL({
+          type: 'png',
+          pixelRatio: 2,
+          backgroundColor: '#fff'
+        });
+
+        const link = document.createElement('a');
+        link.download = 'chart.png';
+        link.href = url;
+        link.click();
+
+        showNotification('图表已导出为PNG', 'success');
+      }
+    }
+
+    function showNotification(message, type) {
+      alert(`${type}: ${message}`);
+    }
+
+    function hexToRgb(hex) {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? `${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}` : '0, 168, 107';
+    }
+  </script>
+</body>
+
+</html>

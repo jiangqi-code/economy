@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>期货数据采集 - 实时财经系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .futures-category {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .futures-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #f5f5f5;
+            transition: all 0.3s;
+        }
+        
+        .futures-item:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+        
+        .futures-name {
+            font-weight: 500;
+        }
+        
+        .futures-price {
+            font-weight: 600;
+        }
+        
+        .futures-change.up {
+            color: #10b981;
+        }
+        
+        .futures-change.down {
+            color: #ef4444;
+        }
+        
+        .contract-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        .contract-table th {
+            background: #f8f9fa;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        .contract-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .open-interest {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .delivery-month {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #e9ecef;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>FinData Pro</h1>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item">
+                    <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link active"><i class="fas fa-database"></i>数据采集</a>
+                </div>
+            </nav>
+            <div class="user-info">
+                <span class="live-indicator"></span>
+                <span>期货数据流</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 页面标题 -->
+        <div class="card">
+            <h1><i class="fas fa-chart-bar"></i> 期货数据采集</h1>
+            <p>实时采集全球主要期货交易所数据，包括商品期货、股指期货、利率期货等</p>
+            
+            <div class="collection-status">
+                <span class="status-badge status-active">
+                    <i class="fas fa-circle"></i> 8个数据源在线
+                </span>
+                <span><i class="fas fa-clock"></i> 最后更新: <span class="update-time"></span></span>
+                <span><i class="fas fa-database"></i> 今日合约: 2,345</span>
+                <span><i class="fas fa-chart-line"></i> 持仓总量: 12.3M手</span>
+            </div>
+        </div>
+
+        <!-- 主要期货品种 -->
+        <div class="grid-2" style="margin-bottom: 20px;">
+            <!-- 商品期货 -->
+            <div class="futures-category">
+                <div class="category-title">
+                    <i class="fas fa-oil-can" style="color: #4361ee;"></i> 商品期货
+                </div>
+                <div id="commodityFutures"></div>
+            </div>
+            
+            <!-- 股指期货 -->
+            <div class="futures-category">
+                <div class="category-title">
+                    <i class="fas fa-chart-line" style="color: #f8961e;"></i> 股指期货
+                </div>
+                <div id="indexFutures"></div>
+            </div>
+            
+            <!-- 利率期货 -->
+            <div class="futures-category">
+                <div class="category-title">
+                    <i class="fas fa-percent" style="color: #4cc9f0;"></i> 利率期货
+                </div>
+                <div id="rateFutures"></div>
+            </div>
+            
+            <!-- 外汇期货 -->
+            <div class="futures-category">
+                <div class="category-title">
+                    <i class="fas fa-globe" style="color: #f72585;"></i> 外汇期货
+                </div>
+                <div id="forexFutures"></div>
+            </div>
+        </div>
+
+        <!-- 主力合约行情 -->
+        <div class="chart-container">
+            <div class="card-header">
+                <span class="card-title"><i class="fas fa-star"></i> 主力合约行情</span>
+                <div>
+                    <button class="btn btn-primary btn-sm" onclick="refreshMainContracts()">
+                        <i class="fas fa-sync-alt"></i> 刷新
+                    </button>
+                </div>
+            </div>
+            <table class="contract-table">
+                <thead>
+                    <tr>
+                        <th>合约代码</th>
+                        <th>品种</th>
+                        <th>交割月</th>
+                        <th>最新价</th>
+                        <th>涨跌</th>
+                        <th>涨跌幅</th>
+                        <th>成交量</th>
+                        <th>持仓量</th>
+                        <th>日增仓</th>
+                    </tr>
+                </thead>
+                <tbody id="mainContracts">
+                    <!-- 动态数据 -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 持仓分析和K线图 -->
+        <div class="grid-2">
+            <div class="chart-container">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-pie"></i> 持仓分布</span>
+                </div>
+                <div id="positionChart" style="height: 300px;"></div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-line"></i> 主力合约走势 - 螺纹钢2405</span>
+                </div>
+                <div id="futureKlineChart" style="height: 300px;"></div>
+            </div>
+        </div>
+
+        <!-- 期现价差 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title"><i class="fas fa-arrows-left-right"></i> 期现价差监控</span>
+            </div>
+            <div class="grid-3" id="basisMonitor">
+                <!-- 动态数据 -->
+            </div>
+        </div>
+    </main>
+
+    <script src="../js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFuturesData();
+            initCharts();
+            setInterval(updateFuturesPrices, 3000);
+        });
+
+        function loadFuturesData() {
+            // 商品期货
+            const commodityData = [
+                { name: '螺纹钢', symbol: 'RB2405', price: 3650, change: 45, changePercent: 1.25 },
+                { name: '铁矿石', symbol: 'I2405', price: 825, change: -8, changePercent: -0.96 },
+                { name: '焦煤', symbol: 'JM2405', price: 1650, change: 25, changePercent: 1.54 },
+                { name: '焦炭', symbol: 'J2405', price: 2280, change: -15, changePercent: -0.65 },
+                { name: '沪铜', symbol: 'CU2404', price: 69800, change: 320, changePercent: 0.46 }
+            ];
+            
+            document.getElementById('commodityFutures').innerHTML = commodityData.map(item => `
+                <div class="futures-item">
+                    <div>
+                        <span class="futures-name">${item.name} ${item.symbol}</span>
+                    </div>
+                    <div>
+                        <span class="futures-price">${item.price}</span>
+                        <span class="futures-change ${item.change >= 0 ? 'up' : 'down'}">
+                            ${item.change >= 0 ? '+' : ''}${item.change} (${item.changePercent}%)
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+
+            // 股指期货
+            const indexData = [
+                { name: '沪深300', symbol: 'IF2403', price: 3560, change: 28, changePercent: 0.79 },
+                { name: '中证500', symbol: 'IC2403', price: 5320, change: -15, changePercent: -0.28 },
+                { name: '上证50', symbol: 'IH2403', price: 2450, change: 18, changePercent: 0.74 },
+                { name: '中证1000', symbol: 'IM2403', price: 5680, change: -25, changePercent: -0.44 }
+            ];
+            
+            document.getElementById('indexFutures').innerHTML = indexData.map(item => `
+                <div class="futures-item">
+                    <div>
+                        <span class="futures-name">${item.name} ${item.symbol}</span>
+                    </div>
+                    <div>
+                        <span class="futures-price">${item.price}</span>
+                        <span class="futures-change ${item.change >= 0 ? 'up' : 'down'}">
+                            ${item.change >= 0 ? '+' : ''}${item.change} (${item.changePercent}%)
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+
+            // 主力合约
+            const mainContracts = [
+                { code: 'RB2405', name: '螺纹钢', month: '2024-05', price: 3650, change: 45, changePercent: 1.25, volume: '1,256,432', openInterest: '1,856,432', changeOI: 23500 },
+                { code: 'I2405', name: '铁矿石', month: '2024-05', price: 825, change: -8, changePercent: -0.96, volume: '856,234', openInterest: '723,456', changeOI: -12300 },
+                { code: 'CU2404', name: '沪铜', month: '2024-04', price: 69800, change: 320, changePercent: 0.46, volume: '98,765', openInterest: '198,765', changeOI: 5678 },
+                { code: 'IF2403', name: '沪深300', month: '2024-03', price: 3560, change: 28, changePercent: 0.79, volume: '123,456', openInterest: '234,567', changeOI: 1234 },
+                { code: 'T2406', name: '10年期国债', month: '2024-06', price: 102.35, change: 0.12, changePercent: 0.12, volume: '345,678', openInterest: '789,012', changeOI: 4567 }
+            ];
+
+            document.getElementById('mainContracts').innerHTML = mainContracts.map(contract => `
+                <tr>
+                    <td><strong>${contract.code}</strong></td>
+                    <td>${contract.name}</td>
+                    <td><span class="delivery-month">${contract.month}</span></td>
+                    <td class="futures-price">${contract.price}</td>
+                    <td class="${contract.change >= 0 ? 'badge-up' : 'badge-down'}">${contract.change >= 0 ? '+' : ''}${contract.change}</td>
+                    <td class="${contract.changePercent >= 0 ? 'badge-up' : 'badge-down'}">${contract.changePercent >= 0 ? '+' : ''}${contract.changePercent}%</td>
+                    <td>${contract.volume}</td>
+                    <td>${contract.openInterest}</td>
+                    <td class="${contract.changeOI >= 0 ? 'badge-up' : 'badge-down'}">${contract.changeOI >= 0 ? '+' : ''}${contract.changeOI}</td>
+                </tr>
+            `).join('');
+
+            // 期现价差
+            const basisData = [
+                { name: '螺纹钢', spot: 3580, future: 3650, basis: 70, basisPercent: 1.96 },
+                { name: '铁矿石', spot: 810, future: 825, basis: 15, basisPercent: 1.85 },
+                { name: '沪铜', spot: 69500, future: 69800, basis: 300, basisPercent: 0.43 }
+            ];
+
+            document.getElementById('basisMonitor').innerHTML = basisData.map(item => `
+                <div class="card">
+                    <h4>${item.name}</h4>
+                    <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+                        <div>现货: ${item.spot}</div>
+                        <div>期货: ${item.future}</div>
+                    </div>
+                    <div style="margin-top: 10px;" class="${item.basis > 0 ? 'badge-up' : 'badge-down'}">
+                        基差: ${item.basis > 0 ? '+' : ''}${item.basis} (${item.basisPercent}%)
+                    </div>
+                    <div class="progress-bar" style="margin-top: 10px;">
+                        <div class="progress-fill" style="width: ${Math.abs(item.basisPercent)}%"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function initCharts() {
+            // 持仓分布图
+            const posChart = echarts.init(document.getElementById('positionChart'));
+            posChart.setOption({
+                tooltip: { trigger: 'item' },
+                legend: { orient: 'vertical', left: 'left' },
+                series: [{
+                    type: 'pie',
+                    radius: ['50%', '70%'],
+                    data: [
+                        { value: 1856432, name: '螺纹钢' },
+                        { value: 723456, name: '铁矿石' },
+                        { value: 198765, name: '沪铜' },
+                        { value: 234567, name: '沪深300' },
+                        { value: 789012, name: '国债' }
+                    ]
+                }]
+            });
+
+            // K线图
+            const klineChart = echarts.init(document.getElementById('futureKlineChart'));
+            const dates = [];
+            const data = [];
+            for(let i = 0; i < 30; i++) {
+                dates.push(`D${i+1}`);
+                const base = 3650;
+                data.push([
+                    base + Math.random() * 50,
+                    base + 50 + Math.random() * 50,
+                    base - 50 + Math.random() * 50,
+                    base + Math.random() * 50
+                ]);
+            }
+
+            klineChart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: { data: dates },
+                yAxis: {},
+                series: [{
+                    type: 'candlestick',
+                    data: data,
+                    itemStyle: {
+                        color: '#ef4444',
+                        color0: '#10b981',
+                        borderColor: '#ef4444',
+                        borderColor0: '#10b981'
+                    }
+                }]
+            });
+        }
+
+        function updateFuturesPrices() {
+            // 模拟价格更新
+            const rows = document.querySelectorAll('#mainContracts tr');
+            rows.forEach(row => {
+                const priceCell = row.cells[3];
+                if(priceCell) {
+                    const currentPrice = parseFloat(priceCell.textContent);
+                    const change = (Math.random() - 0.5) * 10;
+                    const newPrice = (currentPrice + change).toFixed(2);
+                    priceCell.textContent = newPrice;
+                    
+                    const changeCell = row.cells[4];
+                    const changePercentCell = row.cells[5];
+                    if(changeCell && changePercentCell) {
+                        const changeValue = change.toFixed(2);
+                        const changePercent = (change / currentPrice * 100).toFixed(2);
+                        changeCell.textContent = changeValue >= 0 ? '+' + changeValue : changeValue;
+                        changePercentCell.textContent = changePercent >= 0 ? '+' + changePercent + '%' : changePercent + '%';
+                        
+                        changeCell.className = change >= 0 ? 'badge-up' : 'badge-down';
+                        changePercentCell.className = change >= 0 ? 'badge-up' : 'badge-down';
+                    }
+                }
+            });
+        }
+
+        function refreshMainContracts() {
+            showNotification('主力合约数据已刷新', 'success');
+        }
+
+        function showNotification(message, type) {
+            alert(`${type}: ${message}`);
+        }
+    </script>
+</body>
+</html>

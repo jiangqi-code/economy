@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K线技术分析 - 实时财经系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .analysis-header {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .stock-search {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .search-input:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        
+        .timeframe-buttons {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .timeframe-btn {
+            padding: 8px 20px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .timeframe-btn:hover {
+            background: #f1f5f9;
+        }
+        
+        .timeframe-btn.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        
+        .indicator-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .indicator-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .indicator-item {
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .indicator-item:hover {
+            background: #f1f5f9;
+            border-color: #3b82f6;
+        }
+        
+        .indicator-item.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        
+        .kline-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        #klineChart {
+            height: 600px;
+            width: 100%;
+        }
+        
+        .volume-chart {
+            height: 150px;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .stat-item {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .pattern-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .pattern-item {
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .pattern-name {
+            font-weight: 500;
+        }
+        
+        .pattern-signal.buy {
+            color: #10b981;
+            background: #d1fae5;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .pattern-signal.sell {
+            color: #ef4444;
+            background: #fee2e2;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>FinData Pro</h1>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item">
+                    <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link active"><i class="fas fa-chart-pie"></i>数据分析</a>
+                </div>
+            </nav>
+            <div class="user-info">
+                <span class="live-indicator"></span>
+                <span>K线技术分析</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 页面标题 -->
+        <div class="analysis-header">
+            <h1 style="font-size: 2rem; margin-bottom: 15px;"><i class="fas fa-chart-gantt"></i> K线技术分析</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9;">专业的K线图表分析工具，支持多种技术指标和形态识别</p>
+        </div>
+
+        <!-- 股票搜索 -->
+        <div class="stock-search">
+            <i class="fas fa-search" style="color: #94a3b8;"></i>
+            <input type="text" class="search-input" placeholder="输入股票代码或名称，例如 600519 贵州茅台" value="600519 贵州茅台">
+            <button class="btn btn-primary">
+                <i class="fas fa-search"></i> 查询
+            </button>
+            <button class="btn btn-success">
+                <i class="fas fa-star"></i> 加入自选
+            </button>
+        </div>
+
+        <!-- 时间周期 -->
+        <div class="timeframe-buttons">
+            <button class="timeframe-btn">1分</button>
+            <button class="timeframe-btn">5分</button>
+            <button class="timeframe-btn">15分</button>
+            <button class="timeframe-btn">30分</button>
+            <button class="timeframe-btn">60分</button>
+            <button class="timeframe-btn active">日线</button>
+            <button class="timeframe-btn">周线</button>
+            <button class="timeframe-btn">月线</button>
+            <button class="timeframe-btn">年线</button>
+        </div>
+
+        <!-- 统计信息 -->
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-label">最新价</div>
+                <div class="stat-value" style="color: #3b82f6;">1685.50</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">涨跌幅</div>
+                <div class="stat-value" style="color: #10b981;">+0.85%</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">最高</div>
+                <div class="stat-value">1695.00</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">最低</div>
+                <div class="stat-value">1678.50</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">成交量</div>
+                <div class="stat-value">128.4万</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">成交额</div>
+                <div class="stat-value">21.6亿</div>
+            </div>
+        </div>
+
+        <!-- 指标选择 -->
+        <div class="indicator-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3><i class="fas fa-chart-line"></i> 技术指标</h3>
+                <button class="btn btn-primary btn-sm" onclick="resetIndicators()">
+                    <i class="fas fa-undo"></i> 重置
+                </button>
+            </div>
+            <div class="indicator-grid">
+                <div class="indicator-item active">MA (5,10,20)</div>
+                <div class="indicator-item">MACD</div>
+                <div class="indicator-item">KDJ</div>
+                <div class="indicator-item">RSI</div>
+                <div class="indicator-item">BOLL</div>
+                <div class="indicator-item">SAR</div>
+                <div class="indicator-item">DMI</div>
+                <div class="indicator-item">OBV</div>
+                <div class="indicator-item">VOL</div>
+                <div class="indicator-item">CCI</div>
+                <div class="indicator-item">WR</div>
+                <div class="indicator-item">BIAS</div>
+            </div>
+        </div>
+
+        <!-- K线图 -->
+        <div class="kline-container">
+            <div class="card-header">
+                <span class="card-title">贵州茅台 (600519) - 日K线图</span>
+                <div>
+                    <button class="btn btn-primary btn-sm" onclick="drawTrendLine()">
+                        <i class="fas fa-pencil-alt"></i> 画线
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="takeScreenshot()">
+                        <i class="fas fa-camera"></i> 截图
+                    </button>
+                </div>
+            </div>
+            <div id="klineChart"></div>
+            <div id="volumeChart" class="volume-chart"></div>
+        </div>
+
+        <!-- 形态识别和买卖信号 -->
+        <div class="grid-2" style="margin-bottom: 20px;">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-shapes"></i> K线形态识别</span>
+                </div>
+                <div class="pattern-list">
+                    <div class="pattern-item">
+                        <div>
+                            <span class="pattern-name">早晨之星</span>
+                            <span style="margin-left: 15px; color: #64748b; font-size: 0.85rem;">2024-02-28</span>
+                        </div>
+                        <span class="pattern-signal buy">买入信号</span>
+                    </div>
+                    <div class="pattern-item">
+                        <div>
+                            <span class="pattern-name">三只乌鸦</span>
+                            <span style="margin-left: 15px; color: #64748b; font-size: 0.85rem;">2024-02-25</span>
+                        </div>
+                        <span class="pattern-signal sell">卖出信号</span>
+                    </div>
+                    <div class="pattern-item">
+                        <div>
+                            <span class="pattern-name">锤子线</span>
+                            <span style="margin-left: 15px; color: #64748b; font-size: 0.85rem;">2024-02-22</span>
+                        </div>
+                        <span class="pattern-signal buy">买入信号</span>
+                    </div>
+                    <div class="pattern-item">
+                        <div>
+                            <span class="pattern-name">乌云盖顶</span>
+                            <span style="margin-left: 15px; color: #64748b; font-size: 0.85rem;">2024-02-20</span>
+                        </div>
+                        <span class="pattern-signal sell">卖出信号</span>
+                    </div>
+                    <div class="pattern-item">
+                        <div>
+                            <span class="pattern-name">十字星</span>
+                            <span style="margin-left: 15px; color: #64748b; font-size: 0.85rem;">2024-02-18</span>
+                        </div>
+                        <span class="pattern-signal">中性</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-line"></i> 技术指标信号</span>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>指标</th>
+                            <th>数值</th>
+                            <th>信号</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>MACD</td>
+                            <td>12.34</td>
+                            <td><span class="badge-up">金叉</span></td>
+                        </tr>
+                        <tr>
+                            <td>KDJ</td>
+                            <td>K:82.3 D:75.6 J:95.7</td>
+                            <td><span class="badge-up">超买</span></td>
+                        </tr>
+                        <tr>
+                            <td>RSI(14)</td>
+                            <td>65.4</td>
+                            <td><span class="badge-up">强势</span></td>
+                        </tr>
+                        <tr>
+                            <td>BOLL</td>
+                            <td>中轨:1680</td>
+                            <td><span class="badge-up">上轨压力</span></td>
+                        </tr>
+                        <tr>
+                            <td>CCI</td>
+                            <td>125.6</td>
+                            <td><span class="badge-up">超买</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 支撑压力位 -->
+        <div class="grid-3" style="margin-bottom: 20px;">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-arrow-up"></i> 压力位</span>
+                </div>
+                <div style="padding: 15px;">
+                    <div class="stat-item" style="margin-bottom: 10px;">
+                        <div>强压力</div>
+                        <div class="stat-value" style="color: #ef4444;">1720.00</div>
+                    </div>
+                    <div class="stat-item" style="margin-bottom: 10px;">
+                        <div>中压力</div>
+                        <div class="stat-value" style="color: #f59e0b;">1700.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div>弱压力</div>
+                        <div class="stat-value" style="color: #10b981;">1690.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-arrow-down"></i> 支撑位</span>
+                </div>
+                <div style="padding: 15px;">
+                    <div class="stat-item" style="margin-bottom: 10px;">
+                        <div>强支撑</div>
+                        <div class="stat-value" style="color: #10b981;">1650.00</div>
+                    </div>
+                    <div class="stat-item" style="margin-bottom: 10px;">
+                        <div>中支撑</div>
+                        <div class="stat-value" style="color: #f59e0b;">1670.00</div>
+                    </div>
+                    <div class="stat-item">
+                        <div>弱支撑</div>
+                        <div class="stat-value" style="color: #ef4444;">1680.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-calculator"></i> 技术总结</span>
+                </div>
+                <div style="padding: 15px;">
+                    <div style="margin-bottom: 15px;">
+                        <span class="badge-up" style="padding: 8px 16px;">短期看多</span>
+                        <span class="badge-warning" style="padding: 8px 16px; margin-left: 10px;">中期震荡</span>
+                    </div>
+                    <div class="progress-bar" style="margin: 15px 0;">
+                        <div class="progress-fill" style="width: 65%;"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>多头强度 65%</span>
+                        <span>空头强度 35%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initKlineChart();
+        });
+
+        function initKlineChart() {
+            // 生成模拟K线数据
+            const dates = [];
+            const data = [];
+            const volumes = [];
+            let basePrice = 1685;
+            
+            for(let i = 0; i < 100; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() - (99 - i));
+                dates.push(date.toLocaleDateString().slice(5));
+                
+                const open = basePrice + (Math.random() - 0.5) * 20;
+                const close = open + (Math.random() - 0.5) * 15;
+                const high = Math.max(open, close) + Math.random() * 10;
+                const low = Math.min(open, close) - Math.random() * 10;
+                
+                data.push([open, close, low, high]);
+                volumes.push(Math.floor(Math.random() * 100 + 50));
+                
+                basePrice = close;
+            }
+
+            // K线图
+            const klineChart = echarts.init(document.getElementById('klineChart'));
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'cross' }
+                },
+                legend: {
+                    data: ['日K', 'MA5', 'MA10', 'MA20']
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: dates,
+                    scale: true,
+                    boundaryGap: false,
+                    axisLine: { onZero: false },
+                    splitLine: { show: false },
+                    min: 'dataMin',
+                    max: 'dataMax'
+                },
+                yAxis: {
+                    scale: true,
+                    splitArea: { show: true }
+                },
+                dataZoom: [
+                    { type: 'inside', start: 50, end: 100 },
+                    { type: 'slider', start: 50, end: 100 }
+                ],
+                series: [
+                    {
+                        name: '日K',
+                        type: 'candlestick',
+                        data: data,
+                        itemStyle: {
+                            color: '#ef4444',
+                            color0: '#10b981',
+                            borderColor: '#ef4444',
+                            borderColor0: '#10b981'
+                        },
+                        markPoint: {
+                            data: [
+                                { type: 'max', name: '最高点' },
+                                { type: 'min', name: '最低点' }
+                            ]
+                        },
+                        markLine: {
+                            data: [
+                                { type: 'average', name: '均价' }
+                            ]
+                        }
+                    },
+                    {
+                        name: 'MA5',
+                        type: 'line',
+                        data: calculateMA(5, data),
+                        smooth: true,
+                        lineStyle: { color: '#3b82f6', width: 2 }
+                    },
+                    {
+                        name: 'MA10',
+                        type: 'line',
+                        data: calculateMA(10, data),
+                        smooth: true,
+                        lineStyle: { color: '#f59e0b', width: 2 }
+                    },
+                    {
+                        name: 'MA20',
+                        type: 'line',
+                        data: calculateMA(20, data),
+                        smooth: true,
+                        lineStyle: { color: '#ec4899', width: 2 }
+                    }
+                ]
+            };
+            klineChart.setOption(option);
+
+            // 成交量图
+            const volumeChart = echarts.init(document.getElementById('volumeChart'));
+            const volumeOption = {
+                tooltip: { trigger: 'axis' },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    top: '10%',
+                    bottom: '0%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: dates,
+                    axisTick: { alignWithLabel: true }
+                },
+                yAxis: { type: 'value' },
+                series: [{
+                    name: '成交量',
+                    type: 'bar',
+                    data: volumes,
+                    itemStyle: {
+                        color: function(params) {
+                            return params.dataIndex % 2 === 0 ? '#3b82f6' : '#94a3b8';
+                        }
+                    }
+                }]
+            };
+            volumeChart.setOption(volumeOption);
+
+            window.addEventListener('resize', () => {
+                klineChart.resize();
+                volumeChart.resize();
+            });
+        }
+
+        function calculateMA(dayCount, data) {
+            const result = [];
+            for(let i = 0; i < data.length; i++) {
+                if(i < dayCount - 1) {
+                    result.push('-');
+                    continue;
+                }
+                let sum = 0;
+                for(let j = 0; j < dayCount; j++) {
+                    sum += data[i - j][1]; // 使用收盘价
+                }
+                result.push((sum / dayCount).toFixed(2));
+            }
+            return result;
+        }
+
+        function resetIndicators() {
+            showNotification('指标已重置', 'success');
+        }
+
+        function drawTrendLine() {
+            showNotification('进入画线模式', 'info');
+        }
+
+        function takeScreenshot() {
+            showNotification('截图已保存', 'success');
+        }
+
+        function showNotification(message, type) {
+            alert(`${type}: ${message}`);
+        }
+    </script>
+</body>
+</html>

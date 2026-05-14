@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实时推送 - 实时财经系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .push-header {
+            background: linear-gradient(135deg, #0e7e6c, #14b8a6);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .push-container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+        
+        .message-list {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            height: 600px;
+            overflow-y: auto;
+        }
+        
+        .message-item {
+            padding: 15px;
+            border-bottom: 1px solid #f1f5f9;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .message-item:hover {
+            background: #f8fafc;
+            transform: translateX(5px);
+        }
+        
+        .message-item.unread {
+            background: #eff6ff;
+            border-left: 4px solid #14b8a6;
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .message-type {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .type-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.9rem;
+        }
+        
+        .type-icon.price { background: #3b82f6; }
+        .type-icon.volume { background: #10b981; }
+        .type-icon.technical { background: #f59e0b; }
+        .type-icon.system { background: #6b7280; }
+        
+        .message-time {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+        
+        .message-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .message-content {
+            font-size: 0.9rem;
+            color: #475569;
+            margin-bottom: 8px;
+        }
+        
+        .message-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+        
+        .message-tags {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .message-tag {
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            color: #475569;
+        }
+        
+        .message-status {
+            color: #14b8a6;
+        }
+        
+        .sidebar-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stats-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .stats-label {
+            color: #64748b;
+        }
+        
+        .stats-value {
+            font-weight: 600;
+        }
+        
+        .subscribe-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        
+        .subscribe-info {
+            flex: 1;
+            margin-left: 12px;
+        }
+        
+        .subscribe-name {
+            font-weight: 500;
+            margin-bottom: 3px;
+        }
+        
+        .subscribe-desc {
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+        
+        .unread-badge {
+            background: #ef4444;
+            color: white;
+            border-radius: 12px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            margin-left: 10px;
+        }
+        
+        .notification-sound {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        
+        .sound-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>FinData Pro</h1>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item">
+                    <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link active"><i class="fas fa-bell"></i>预警管理</a>
+                </div>
+            </nav>
+            <div class="user-info">
+                <span class="live-indicator"></span>
+                <span>实时推送</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 页面标题 -->
+        <div class="push-header">
+            <h1 style="font-size: 2rem; margin-bottom: 15px;"><i class="fas fa-bell"></i> 实时推送</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9;">实时接收市场异动、价格预警、系统通知等消息</p>
+            
+            <div style="display: flex; gap: 30px; margin-top: 20px;">
+                <div>
+                    <div style="font-size: 0.9rem; opacity: 0.8;">未读消息</div>
+                    <div style="font-size: 2rem; font-weight: 600;">8</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.9rem; opacity: 0.8;">今日推送</div>
+                    <div style="font-size: 2rem; font-weight: 600;">23</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="push-container">
+            <!-- 消息列表 -->
+            <div class="message-list">
+                <!-- 未读消息 -->
+                <div class="message-item unread">
+                    <div class="message-header">
+                        <div class="message-type">
+                            <span class="type-icon price"><i class="fas fa-chart-line"></i></span>
+                            <span style="font-weight: 500;">价格预警</span>
+                        </div>
+                        <span class="message-time">刚刚</span>
+                    </div>
+                    <div class="message-title">宁德时代 触及价格预警</div>
+                    <div class="message-content">当前价格 198.45，涨幅 8.23%，超过设置的预警阈值 5%</div>
+                    <div class="message-footer">
+                        <div class="message-tags">
+                            <span class="message-tag">300750</span>
+                            <span class="message-tag">严重</span>
+                        </div>
+                        <span class="message-status"><i class="fas fa-circle"></i> 未读</span>
+                    </div>
+                </div>
+
+                <div class="message-item unread">
+                    <div class="message-header">
+                        <div class="message-type">
+                            <span class="type-icon volume"><i class="fas fa-chart-bar"></i></span>
+                            <span style="font-weight: 500;">成交量异动</span>
+                        </div>
+                        <span class="message-time">2分钟前</span>
+                    </div>
+                    <div class="message-title">贵州茅台 成交量异常放大</div>
+                    <div class="message-content">成交量 58.4万手，超过5日均量 3.5倍，当前涨幅 0.85%</div>
+                    <div class="message-footer">
+                        <div class="message-tags">
+                            <span class="message-tag">600519</span>
+                            <span class="message-tag">中等</span>
+                        </div>
+                        <span class="message-status"><i class="fas fa-circle"></i> 未读</span>
+                    </div>
+                </div>
+
+                <div class="message-item unread">
+                    <div class="message-header">
+                        <div class="message-type">
+                            <span class="type-icon technical"><i class="fas fa-chart-gantt"></i></span>
+                            <span style="font-weight: 500;">技术信号</span>
+                        </div>
+                        <span class="message-time">5分钟前</span>
+                    </div>
+                    <div class="message-title">五粮液 MACD金叉信号</div>
+                    <div class="message-content">MACD指标出现金叉，DIFF上穿DEA，可能预示上涨趋势</div>
+                    <div class="message-footer">
+                        <div class="message-tags">
+                            <span class="message-tag">000858</span>
+                            <span class="message-tag">一般</span>
+                        </div>
+                        <span class="message-status"><i class="fas fa-circle"></i> 未读</span>
+                    </div>
+                </div>
+
+                <!-- 已读消息 -->
+                <div class="message-item">
+                    <div class="message-header">
+                        <div class="message-type">
+                            <span class="type-icon system"><i class="fas fa-info-circle"></i></span>
+                            <span style="font-weight: 500;">系统通知</span>
+                        </div>
+                        <span class="message-time">15分钟前</span>
+                    </div>
+                    <div class="message-title">数据源连接状态变更</div>
+                    <div class="message-content">上交所数据源连接恢复正常，延迟已消除</div>
+                    <div class="message-footer">
+                        <div class="message-tags">
+                            <span class="message-tag">系统</span>
+                            <span class="message-tag">信息</span>
+                        </div>
+                        <span class="message-status" style="color: #94a3b8;">已读</span>
+                    </div>
+                </div>
+
+                <div class="message-item">
+                    <div class="message-header">
+                        <div class="message-type">
+                            <span class="type-icon price"><i class="fas fa-chart-line"></i></span>
+                            <span style="font-weight: 500;">价格预警</span>
+                        </div>
+                        <span class="message-time">32分钟前</span>
+                    </div>
+                    <div class="message-title">招商银行 跌破支撑位</div>
+                    <div class="message-content">价格 32.45，跌破支撑位 32.50，跌幅 5.67%</div>
+                    <div class="message-footer">
+                        <div class="message-tags">
+                            <span class="message-tag">600036</span>
+                            <span class="message-tag">严重</span>
+                        </div>
+                        <span class="message-status" style="color: #94a3b8;">已读</span>
+                    </div>
+                </div>
+
+                <div class="message-item">
+                    <div class="message-header">
+                        <div class="message-type">
+                            <span class="type-icon volume"><i class="fas fa-chart-bar"></i></span>
+                            <span style="font-weight: 500;">成交量异动</span>
+                        </div>
+                        <span class="message-time">1小时前</span>
+                    </div>
+                    <div class="message-title">中国平安 放量下跌</div>
+                    <div class="message-content">成交量 98.4万手，较昨日放量 156%，跌幅 4.89%</div>
+                    <div class="message-footer">
+                        <div class="message-tags">
+                            <span class="message-tag">601318</span>
+                            <span class="message-tag">严重</span>
+                        </div>
+                        <span class="message-status" style="color: #94a3b8;">已读</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧面板 -->
+            <div>
+                <!-- 实时统计 -->
+                <div class="sidebar-panel">
+                    <h3 style="margin-bottom: 15px;"><i class="fas fa-chart-pie"></i> 实时统计</h3>
+                    <div class="stats-item">
+                        <span class="stats-label">在线连接数</span>
+                        <span class="stats-value">1,245</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">消息推送速率</span>
+                        <span class="stats-value">23条/秒</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">平均延迟</span>
+                        <span class="stats-value">0.8秒</span>
+                    </div>
+                    <div class="stats-item">
+                        <span class="stats-label">今日峰值</span>
+                        <span class="stats-value">156条/秒</span>
+                    </div>
+                </div>
+
+                <!-- 订阅管理 -->
+                <div class="sidebar-panel">
+                    <div class="card-header" style="margin-bottom: 15px;">
+                        <span class="card-title"><i class="fas fa-bell"></i> 订阅管理</span>
+                        <span class="unread-badge">8</span>
+                    </div>
+                    
+                    <div class="subscribe-item">
+                        <span class="type-icon price"><i class="fas fa-chart-line"></i></span>
+                        <div class="subscribe-info">
+                            <div class="subscribe-name">价格预警</div>
+                            <div class="subscribe-desc">股票价格突破预警</div>
+                        </div>
+                        <label class="toggle-switch" style="transform: scale(0.8);">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="subscribe-item">
+                        <span class="type-icon volume"><i class="fas fa-chart-bar"></i></span>
+                        <div class="subscribe-info">
+                            <div class="subscribe-name">成交量预警</div>
+                            <div class="subscribe-desc">成交量异常放大</div>
+                        </div>
+                        <label class="toggle-switch" style="transform: scale(0.8);">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="subscribe-item">
+                        <span class="type-icon technical"><i class="fas fa-chart-gantt"></i></span>
+                        <div class="subscribe-info">
+                            <div class="subscribe-name">技术指标预警</div>
+                            <div class="subscribe-desc">MACD/KDJ/RSI信号</div>
+                        </div>
+                        <label class="toggle-switch" style="transform: scale(0.8);">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    
+                    <div class="subscribe-item">
+                        <span class="type-icon system"><i class="fas fa-info-circle"></i></span>
+                        <div class="subscribe-info">
+                            <div class="subscribe-name">系统通知</div>
+                            <div class="subscribe-desc">连接状态、维护通知</div>
+                        </div>
+                        <label class="toggle-switch" style="transform: scale(0.8);">
+                            <input type="checkbox" checked>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 声音设置 -->
+                <div class="sidebar-panel">
+                    <h3 style="margin-bottom: 15px;"><i class="fas fa-volume-up"></i> 声音提醒</h3>
+                    <div class="notification-sound">
+                        <div class="sound-option">
+                            <span>新消息提示音</span>
+                            <label class="toggle-switch" style="transform: scale(0.8);">
+                                <input type="checkbox" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="sound-option">
+                            <span>严重预警声音</span>
+                            <label class="toggle-switch" style="transform: scale(0.8);">
+                                <input type="checkbox" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="sound-option">
+                            <span>震动提醒</span>
+                            <label class="toggle-switch" style="transform: scale(0.8);">
+                                <input type="checkbox">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <select class="form-control" style="margin-top: 15px;">
+                            <option>默认提示音</option>
+                            <option>清脆提示</option>
+                            <option>柔和提示</option>
+                            <option>静音</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 操作按钮 -->
+                <button class="btn btn-primary" style="width: 100%;" onclick="markAllAsRead()">
+                    <i class="fas fa-check-double"></i> 全部标记为已读
+                </button>
+                <button class="btn btn-success" style="width: 100%; margin-top: 10px;" onclick="clearAll()">
+                    <i class="fas fa-trash-alt"></i> 清空所有消息
+                </button>
+            </div>
+        </div>
+
+        <!-- 模拟实时推送 -->
+        <div style="margin-top: 20px; background: #1e293b; border-radius: 8px; padding: 10px; color: #0f0; font-family: monospace;">
+            <div><span style="color: #0f0;">➤</span> [实时推送] 连接已建立，等待消息...</div>
+            <div><span style="color: #ff0;">➤</span> [10:32:45] 收到新消息: 宁德时代价格预警</div>
+            <div><span style="color: #ff0;">➤</span> [10:32:46] 消息已推送到客户端</div>
+            <div><span style="color: #0f0;">➤</span> 当前连接数: 1,245, 延迟: 0.8s</div>
+        </div>
+    </main>
+
+    <script src="../js/main.js"></script>
+    <script>
+        function markAllAsRead() {
+            const unreadItems = document.querySelectorAll('.message-item.unread');
+            unreadItems.forEach(item => {
+                item.classList.remove('unread');
+                const status = item.querySelector('.message-status');
+                if (status) {
+                    status.innerHTML = '<i class="fas fa-circle" style="color: #94a3b8;"></i> 已读';
+                }
+            });
+            showNotification('所有消息已标记为已读', 'success');
+        }
+
+        function clearAll() {
+            if (confirm('确定要清空所有消息吗？')) {
+                const messageList = document.querySelector('.message-list');
+                messageList.innerHTML = '<div style="text-align: center; padding: 40px; color: #94a3b8;"><i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 15px;"></i><br>暂无消息</div>';
+                showNotification('消息已清空', 'success');
+            }
+        }
+
+        function showNotification(message, type) {
+            alert(`${type}: ${message}`);
+        }
+
+        // 模拟实时推送
+        setInterval(() => {
+            const logDiv = document.querySelector('div[style*="background: #1e293b"]');
+            if (logDiv) {
+                const time = new Date().toLocaleTimeString();
+                const newLog = document.createElement('div');
+                newLog.innerHTML = `<span style="color: #ff0;">➤</span> [${time}] 收到模拟推送消息`;
+                logDiv.insertBefore(newLog, logDiv.firstChild);
+                
+                if (logDiv.children.length > 5) {
+                    logDiv.removeChild(logDiv.lastChild);
+                }
+            }
+        }, 10000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预警记录 - 实时财经系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .history-header {
+            background: linear-gradient(135deg, #6b21a5, #9333ea);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .filter-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .stat-cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card-small {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+        
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e2e8f0;
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding-left: 50px;
+            margin-bottom: 25px;
+        }
+        
+        .timeline-dot {
+            position: absolute;
+            left: 12px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #9333ea;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .timeline-dot.price { background: #3b82f6; }
+        .timeline-dot.volume { background: #10b981; }
+        .timeline-dot.technical { background: #f59e0b; }
+        
+        .timeline-content {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .timeline-time {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 5px;
+        }
+        
+        .timeline-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .timeline-desc {
+            color: #334155;
+            margin-bottom: 10px;
+        }
+        
+        .timeline-meta {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+        
+        .alert-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+        }
+        
+        .badge-critical {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+        
+        .badge-warning {
+            background: #fff3cd;
+            color: #f59e0b;
+        }
+        
+        .badge-info {
+            background: #dbeafe;
+            color: #3b82f6;
+        }
+        
+        .chart-container {
+            height: 200px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>FinData Pro</h1>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item">
+                    <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link active"><i class="fas fa-bell"></i>预警管理</a>
+                </div>
+            </nav>
+            <div class="user-info">
+                <span class="live-indicator"></span>
+                <span>预警记录</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 页面标题 -->
+        <div class="history-header">
+            <h1 style="font-size: 2rem; margin-bottom: 15px;"><i class="fas fa-history"></i> 预警记录</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9;">查看历史预警信息，分析预警频率和准确性</p>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stat-cards">
+            <div class="stat-card-small">
+                <div class="stat-label">今日预警</div>
+                <div class="stat-number" style="color: #ef4444;">23</div>
+                <div class="badge-up">+5</div>
+            </div>
+            <div class="stat-card-small">
+                <div class="stat-label">本周预警</div>
+                <div class="stat-number">156</div>
+                <div class="badge-up">+12</div>
+            </div>
+            <div class="stat-card-small">
+                <div class="stat-label">本月预警</div>
+                <div class="stat-number">523</div>
+                <div>持平</div>
+            </div>
+            <div class="stat-card-small">
+                <div class="stat-label">准确率</div>
+                <div class="stat-number" style="color: #10b981;">86.5%</div>
+                <div class="badge-up">+2.3%</div>
+            </div>
+        </div>
+
+        <!-- 过滤栏 -->
+        <div class="filter-bar">
+            <select class="filter-select">
+                <option>全部类型</option>
+                <option>价格预警</option>
+                <option>成交量预警</option>
+                <option>技术指标预警</option>
+            </select>
+            <select class="filter-select">
+                <option>全部严重程度</option>
+                <option>严重</option>
+                <option>中等</option>
+                <option>一般</option>
+            </select>
+            <select class="filter-select">
+                <option>最近24小时</option>
+                <option>最近7天</option>
+                <option>最近30天</option>
+                <option>自定义</option>
+            </select>
+            <input type="text" class="form-control" placeholder="搜索股票代码或名称" style="width: 200px;">
+            <button class="btn btn-primary">
+                <i class="fas fa-search"></i> 搜索
+            </button>
+            <button class="btn btn-success">
+                <i class="fas fa-download"></i> 导出记录
+            </button>
+        </div>
+
+        <!-- 预警时间线 -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title"><i class="fas fa-clock"></i> 预警时间线</span>
+                <span>共 156 条记录</span>
+            </div>
+            <div class="timeline">
+                <!-- 今天 -->
+                <div style="margin-bottom: 20px;">
+                    <h4 style="margin: 0 0 15px 20px;">今天</h4>
+                    
+                    <div class="timeline-item">
+                        <span class="timeline-dot price"></span>
+                        <div class="timeline-content">
+                            <div class="timeline-time">10:32:45</div>
+                            <div class="timeline-title">
+                                宁德时代 价格预警
+                                <span class="alert-badge badge-critical" style="margin-left: 10px;">严重</span>
+                            </div>
+                            <div class="timeline-desc">价格达到198.45，涨幅8.23%，超过预警阈值5%</div>
+                            <div class="timeline-meta">
+                                <span><i class="fas fa-chart-line"></i> 300750</span>
+                                <span><i class="far fa-bell"></i> 触发规则: 宁德时代价格预警</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <span class="timeline-dot volume"></span>
+                        <div class="timeline-content">
+                            <div class="timeline-time">10:15:23</div>
+                            <div class="timeline-title">
+                                贵州茅台 成交量预警
+                                <span class="alert-badge badge-warning" style="margin-left: 10px;">中等</span>
+                            </div>
+                            <div class="timeline-desc">成交量58.4万手，超过5日均量3.5倍</div>
+                            <div class="timeline-meta">
+                                <span><i class="fas fa-chart-line"></i> 600519</span>
+                                <span><i class="far fa-bell"></i> 触发规则: 茅台成交量预警</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <span class="timeline-dot technical"></span>
+                        <div class="timeline-content">
+                            <div class="timeline-time">09:58:12</div>
+                            <div class="timeline-title">
+                                五粮液 MACD金叉
+                                <span class="alert-badge badge-info" style="margin-left: 10px;">一般</span>
+                            </div>
+                            <div class="timeline-desc">MACD出现金叉信号，DIFF上穿DEA</div>
+                            <div class="timeline-meta">
+                                <span><i class="fas fa-chart-line"></i> 000858</span>
+                                <span><i class="far fa-bell"></i> 触发规则: 五粮液技术指标</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 昨天 -->
+                <div style="margin-bottom: 20px;">
+                    <h4 style="margin: 20px 0 15px 20px;">昨天</h4>
+                    
+                    <div class="timeline-item">
+                        <span class="timeline-dot price"></span>
+                        <div class="timeline-content">
+                            <div class="timeline-time">14:45:30</div>
+                            <div class="timeline-title">
+                                东方财富 价格预警
+                                <span class="alert-badge badge-warning" style="margin-left: 10px;">中等</span>
+                            </div>
+                            <div class="timeline-desc">价格达到15.89，涨幅7.56%</div>
+                            <div class="timeline-meta">
+                                <span><i class="fas fa-chart-line"></i> 300059</span>
+                                <span><i class="far fa-bell"></i> 触发规则: 东方财富价格预警</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <span class="timeline-dot volume"></span>
+                        <div class="timeline-content">
+                            <div class="timeline-time">13:22:15</div>
+                            <div class="timeline-title">
+                                中国平安 放量下跌
+                                <span class="alert-badge badge-critical" style="margin-left: 10px;">严重</span>
+                            </div>
+                            <div class="timeline-desc">成交量98.4万手，跌幅4.89%，出现异常放量</div>
+                            <div class="timeline-meta">
+                                <span><i class="fas fa-chart-line"></i> 601318</span>
+                                <span><i class="far fa-bell"></i> 触发规则: 平安成交量预警</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 前天 -->
+                <div>
+                    <h4 style="margin: 20px 0 15px 20px;">2月26日</h4>
+                    
+                    <div class="timeline-item">
+                        <span class="timeline-dot price"></span>
+                        <div class="timeline-content">
+                            <div class="timeline-time">11:08:45</div>
+                            <div class="timeline-title">
+                                招商银行 跌破支撑
+                                <span class="alert-badge badge-critical" style="margin-left: 10px;">严重</span>
+                            </div>
+                            <div class="timeline-desc">价格跌破32.50支撑位，跌幅5.67%</div>
+                            <div class="timeline-meta">
+                                <span><i class="fas fa-chart-line"></i> 600036</span>
+                                <span><i class="far fa-bell"></i> 触发规则: 银行股预警</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <span class="timeline-dot technical"></span>
+                        <div class="timeline-content">
+                            <div class="timeline-time">09:45:30</div>
+                            <div class="timeline-title">
+                                立讯精密 RSI超买
+                                <span class="alert-badge badge-info" style="margin-left: 10px;">一般</span>
+                            </div>
+                            <div class="timeline-desc">RSI达到82.3，进入超买区域</div>
+                            <div class="timeline-meta">
+                                <span><i class="fas fa-chart-line"></i> 002475</span>
+                                <span><i class="far fa-bell"></i> 触发规则: 立讯技术指标</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 加载更多 -->
+            <div style="text-align: center; padding: 20px;">
+                <button class="btn btn-primary">
+                    <i class="fas fa-chevron-down"></i> 加载更多
+                </button>
+            </div>
+        </div>
+
+        <!-- 预警统计图表 -->
+        <div class="grid-2" style="margin-top: 20px;">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">预警类型分布</span>
+                </div>
+                <div id="typeChart" style="height: 250px;"></div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">预警时间分布</span>
+                </div>
+                <div id="timeChart" style="height: 250px;"></div>
+            </div>
+        </div>
+
+        <!-- 预警统计表格 -->
+        <div class="card" style="margin-top: 20px;">
+            <div class="card-header">
+                <span class="card-title">预警统计报表</span>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>规则名称</th>
+                        <th>触发次数</th>
+                        <th>准确次数</th>
+                        <th>准确率</th>
+                        <th>平均响应时间</th>
+                        <th>最后触发</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>贵州茅台价格预警</td>
+                        <td>23</td>
+                        <td>21</td>
+                        <td class="badge-up">91.3%</td>
+                        <td>1.2秒</td>
+                        <td>2024-02-28 10:15</td>
+                    </tr>
+                    <tr>
+                        <td>宁德时代成交量预警</td>
+                        <td>15</td>
+                        <td>13</td>
+                        <td class="badge-up">86.7%</td>
+                        <td>0.8秒</td>
+                        <td>2024-02-28 10:32</td>
+                    </tr>
+                    <tr>
+                        <td>五粮液MACD预警</td>
+                        <td>8</td>
+                        <td>7</td>
+                        <td class="badge-up">87.5%</td>
+                        <td>1.5秒</td>
+                        <td>2024-02-28 09:58</td>
+                    </tr>
+                    <tr>
+                        <td>招商银行价格预警</td>
+                        <td>12</td>
+                        <td>9</td>
+                        <td class="badge-down">75.0%</td>
+                        <td>1.1秒</td>
+                        <td>2024-02-27 14:45</td>
+                    </tr>
+                    <tr>
+                        <td>东方财富涨跌幅预警</td>
+                        <td>18</td>
+                        <td>16</td>
+                        <td class="badge-up">88.9%</td>
+                        <td>0.9秒</td>
+                        <td>2024-02-27 13:22</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="../js/main.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+        });
+
+        function initCharts() {
+            // 类型分布饼图
+            const typeChart = echarts.init(document.getElementById('typeChart'));
+            typeChart.setOption({
+                tooltip: { trigger: 'item' },
+                legend: { orient: 'vertical', left: 'left' },
+                series: [{
+                    type: 'pie',
+                    radius: ['50%', '70%'],
+                    data: [
+                        { value: 68, name: '价格预警' },
+                        { value: 45, name: '成交量预警' },
+                        { value: 32, name: '技术指标预警' },
+                        { value: 11, name: '其他预警' }
+                    ],
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }
+                }]
+            });
+
+            // 时间分布柱状图
+            const timeChart = echarts.init(document.getElementById('timeChart'));
+            timeChart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: {
+                    type: 'category',
+                    data: ['9:30-10:30', '10:30-11:30', '13:00-14:00', '14:00-15:00']
+                },
+                yAxis: { type: 'value' },
+                series: [{
+                    type: 'bar',
+                    data: [45, 38, 42, 31],
+                    itemStyle: {
+                        color: '#9333ea',
+                        borderRadius: [6,6,0,0]
+                    }
+                }]
+            });
+
+            window.addEventListener('resize', () => {
+                typeChart.resize();
+                timeChart.resize();
+            });
+        }
+    </script>
+</body>
+</html>

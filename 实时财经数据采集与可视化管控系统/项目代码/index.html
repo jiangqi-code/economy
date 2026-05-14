@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>实时财经数据采集与可视化管控系统 | 首页</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* 首页特定样式 */
+    .hero-section {
+      background: linear-gradient(135deg, #e63946, #c1121f);
+      border-radius: 20px;
+      padding: 3rem;
+      color: white;
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-section::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+      animation: rotate 20s linear infinite;
+    }
+
+    @keyframes rotate {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .hero-title {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-subtitle {
+      font-size: 1.2rem;
+      opacity: 0.9;
+      margin-bottom: 2rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 15px;
+      padding: 1.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+
+    .market-ticker {
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 0.5rem 0;
+      overflow: hidden;
+      position: relative;
+      margin-bottom: 2rem;
+      border-radius: 8px;
+    }
+
+    .ticker-content {
+      display: inline-block;
+      white-space: nowrap;
+      animation: ticker 30s linear infinite;
+    }
+
+    @keyframes ticker {
+      from {
+        transform: translateX(100%);
+      }
+
+      to {
+        transform: translateX(-100%);
+      }
+    }
+
+    .ticker-item {
+      display: inline-block;
+      padding: 0 1.5rem;
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .ticker-item.up {
+      color: #10b981;
+    }
+
+    .ticker-item.down {
+      color: #ef4444;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      background: white;
+      border: none;
+      padding: 1rem 2rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #333;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+    }
+
+    .action-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .action-btn i {
+      font-size: 1.2rem;
+    }
+
+    .news-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-left: 4px solid var(--primary-color);
+      transition: all 0.3s;
+    }
+
+    .news-card:hover {
+      transform: translateX(5px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .news-time {
+      font-size: 0.8rem;
+      color: #999;
+      margin-bottom: 0.3rem;
+    }
+
+    .news-title {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .news-source {
+      font-size: 0.8rem;
+      color: var(--primary-color);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- 头部导航 -->
+  <header class="header">
+    <div class="nav-container">
+      <div class="logo">
+        <i class="fas fa-chart-line"></i>
+        <h1>FinData Pro</h1>
+      </div>
+      <nav class="nav-menu">
+        <div class="nav-item">
+          <a href="index.html" class="nav-link">
+            <i class="fas fa-home"></i>
+            首页
+          </a>
+        </div>
+        <div class="nav-item">
+          <a href="#" class="nav-link">
+            <i class="fas fa-database"></i>
+            数据采集
+            <i class="fas fa-chevron-down"></i>
+          </a>
+          <div class="dropdown-menu">
+            <a href="collection/stock.html" class="dropdown-item">
+              <i class="fas fa-chart-line"></i> 股票数据
+            </a>
+            <a href="collection/futures.html" class="dropdown-item">
+              <i class="fas fa-chart-bar"></i> 期货数据
+            </a>
+            <a href="collection/forex.html" class="dropdown-item">
+              <i class="fas fa-globe"></i> 外汇数据
+            </a>
+            <a href="collection/crypto.html" class="dropdown-item">
+              <i class="fab fa-bitcoin"></i> 加密货币
+            </a>
+            <a href="collection/macro.html" class="dropdown-item">
+              <i class="fas fa-chart-pie"></i> 宏观经济
+            </a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <a href="#" class="nav-link">
+            <i class="fas fa-eye"></i>
+            实时监控
+            <i class="fas fa-chevron-down"></i>
+          </a>
+          <div class="dropdown-menu">
+            <a href="monitor/market.html" class="dropdown-item">
+              <i class="fas fa-table"></i> 行情看板
+            </a>
+            <a href="monitor/abnormal.html" class="dropdown-item">
+              <i class="fas fa-exclamation-triangle"></i> 异动监控
+            </a>
+            <a href="monitor/capital.html" class="dropdown-item">
+              <i class="fas fa-money-bill-wave"></i> 资金流向
+            </a>
+            <a href="monitor/rank.html" class="dropdown-item">
+              <i class="fas fa-list-ol"></i> 涨跌排行榜
+            </a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <a href="#" class="nav-link">
+            <i class="fas fa-chart-pie"></i>
+            数据分析
+            <i class="fas fa-chevron-down"></i>
+          </a>
+          <div class="dropdown-menu">
+            <a href="analysis/kline.html" class="dropdown-item">
+              <i class="fas fa-chart-gantt"></i> K线分析
+            </a>
+            <a href="analysis/indicators.html" class="dropdown-item">
+              <i class="fas fa-calculator"></i> 指标分析
+            </a>
+            <a href="analysis/correlation.html" class="dropdown-item">
+              <i class="fas fa-project-diagram"></i> 相关性分析
+            </a>
+            <a href="analysis/backtest.html" class="dropdown-item">
+              <i class="fas fa-rotate-left"></i> 回测系统
+            </a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <a href="#" class="nav-link">
+            <i class="fas fa-chart-simple"></i>
+            可视化报表
+            <i class="fas fa-chevron-down"></i>
+          </a>
+          <div class="dropdown-menu">
+            <a href="visualization/custom.html" class="dropdown-item">
+              <i class="fas fa-paint-brush"></i> 自定义图表
+            </a>
+            <a href="visualization/dashboard.html" class="dropdown-item">
+              <i class="fas fa-tv"></i> 数据大屏
+            </a>
+            <a href="visualization/report.html" class="dropdown-item">
+              <i class="fas fa-file-pdf"></i> 报表导出
+            </a>
+          </div>
+        </div>
+        <div class="nav-item">
+          <a href="#" class="nav-link">
+            <i class="fas fa-bell"></i>
+            预警管理
+            <i class="fas fa-chevron-down"></i>
+          </a>
+          <div class="dropdown-menu">
+            <a href="alert/settings.html" class="dropdown-item">
+              <i class="fas fa-gear"></i> 预警设置
+            </a>
+            <a href="alert/history.html" class="dropdown-item">
+              <i class="fas fa-clock"></i> 预警记录
+            </a>
+            <a href="alert/realtime.html" class="dropdown-item">
+              <i class="fas fa-bell"></i> 实时推送
+            </a>
+          </div>
+        </div>
+      </nav>
+      <div class="user-info">
+        <span class="live-indicator"></span>
+        <span>实时数据流 <span class="update-time"></span></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 市场行情跑马灯 -->
+  <div class="market-ticker">
+    <div class="ticker-content" id="marketTicker"></div>
+  </div>
+
+  <main class="main-content">
+    <!-- Hero区域 -->
+    <div class="hero-section">
+      <h1 class="hero-title">实时财经数据采集与可视化管控系统</h1>
+      <p class="hero-subtitle">全球金融市场实时数据监控 · 智能分析 · 精准决策</p>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="totalStocks">2,847</div>
+          <div class="stat-label">股票数据源</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="totalMarkets">23</div>
+          <div class="stat-label">全球交易所</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="activeAlerts">156</div>
+          <div class="stat-label">活跃预警</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="dataPoints">1.2M</div>
+          <div class="stat-label">实时数据点</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 快捷操作 -->
+    <div class="quick-actions">
+      <button class="action-btn" onclick="location.href='collection/stock.html'">
+        <i class="fas fa-download"></i> 开始采集
+      </button>
+      <button class="action-btn" onclick="location.href='analysis/kline.html'">
+        <i class="fas fa-chart-line"></i> 技术分析
+      </button>
+      <button class="action-btn" onclick="location.href='alert/settings.html'">
+        <i class="fas fa-bell"></i> 设置预警
+      </button>
+      <button class="action-btn" onclick="location.href='visualization/dashboard.html'">
+        <i class="fas fa-tv"></i> 查看大屏
+      </button>
+      <button class="action-btn" onclick="window.location.reload()">
+        <i class="fas fa-sync-alt"></i> 刷新数据
+      </button>
+    </div>
+
+    <!-- 主要图表区域 -->
+    <div class="grid-2">
+      <div class="chart-container">
+        <div class="card-header">
+          <span class="card-title">
+            <i class="fas fa-chart-line"></i> 主要指数实时走势
+          </span>
+          <a href="monitor/market.html" class="btn btn-primary btn-sm">详细分析</a>
+        </div>
+        <div id="marketChart" class="chart-box"></div>
+      </div>
+
+      <div class="chart-container">
+        <div class="card-header">
+          <span class="card-title">
+            <i class="fas fa-chart-pie"></i> 市场资金流向
+          </span>
+          <a href="monitor/capital.html" class="btn btn-primary btn-sm">查看详情</a>
+        </div>
+        <div id="capitalChart" class="chart-box"></div>
+      </div>
+    </div>
+
+    <!-- 实时数据表格和新闻 -->
+    <div class="grid-2">
+      <!-- 实时行情表格 -->
+      <div class="table-container">
+        <div class="card-header">
+          <span class="card-title">
+            <i class="fas fa-table"></i> 实时行情快照
+          </span>
+          <span><i class="fas fa-sync-alt fa-spin"></i> 自动刷新 <span class="update-time"></span></span>
+        </div>
+        <table class="data-table" id="realtimeTable">
+          <thead>
+            <tr>
+              <th>代码</th>
+              <th>名称</th>
+              <th>最新价</th>
+              <th>涨跌幅</th>
+              <th>成交量</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="realtimeData">
+            <!-- 动态数据 -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 财经新闻 -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">
+            <i class="fas fa-newspaper"></i> 实时财经要闻
+          </span>
+          <a href="#" class="btn btn-primary btn-sm">更多新闻</a>
+        </div>
+        <div id="newsContainer">
+          <!-- 动态新闻 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 热门板块 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <i class="fas fa-fire"></i> 热门板块排行
+        </span>
+        <a href="monitor/rank.html" class="btn btn-primary btn-sm">查看全部</a>
+      </div>
+      <div class="grid-4" id="hotSectors">
+        <!-- 动态数据 -->
+      </div>
+    </div>
+
+    <!-- 预警信息 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <i class="fas fa-bell"></i> 实时预警信息
+        </span>
+        <a href="alert/realtime.html" class="btn btn-primary btn-sm">查看全部</a>
+      </div>
+      <div id="alertContainer">
+        <!-- 动态预警 -->
+      </div>
+    </div>
+  </main>
+
+  <script src="js/main.js"></script>
+  <script>
+    // 初始化首页数据
+    document.addEventListener('DOMContentLoaded', function () {
+      // 初始化图表
+      initCharts();
+
+      // 加载实时数据
+      loadRealtimeData();
+
+      // 加载新闻
+      loadNews();
+
+      // 加载热门板块
+      loadHotSectors();
+
+      // 启动定时更新
+      setInterval(loadRealtimeData, 3000);
+      setInterval(updateTicker, 5000);
+    });
+
+    // 初始化图表
+    function initCharts() {
+      // 市场走势图
+      const marketChart = echarts.init(document.getElementById('marketChart'));
+      const marketOption = {
+        tooltip: { trigger: 'axis' },
+        legend: { data: ['上证指数', '深证成指', '创业板指'] },
+        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+        xAxis: {
+          type: 'category',
+          boundaryGap: false,
+          data: ['09:30', '10:30', '11:30', '13:30', '14:30', '15:00']
+        },
+        yAxis: { type: 'value' },
+        series: [
+          {
+            name: '上证指数',
+            type: 'line',
+            data: [3200, 3210, 3225, 3215, 3230, 3240],
+            smooth: true,
+            lineStyle: { color: '#4361ee', width: 3 },
+            areaStyle: { color: 'rgba(67, 97, 238, 0.1)' }
+          },
+          {
+            name: '深证成指',
+            type: 'line',
+            data: [10500, 10520, 10580, 10560, 10600, 10650],
+            smooth: true,
+            lineStyle: { color: '#f8961e', width: 3 }
+          },
+          {
+            name: '创业板指',
+            type: 'line',
+            data: [2200, 2210, 2230, 2225, 2240, 2250],
+            smooth: true,
+            lineStyle: { color: '#f72585', width: 3 }
+          }
+        ]
+      };
+      marketChart.setOption(marketOption);
+
+      // 资金流向图
+      const capitalChart = echarts.init(document.getElementById('capitalChart'));
+      const capitalOption = {
+        tooltip: { trigger: 'item' },
+        legend: { orient: 'vertical', left: 'left' },
+        series: [
+          {
+            name: '资金流向',
+            type: 'pie',
+            radius: ['50%', '70%'],
+            avoidLabelOverlap: false,
+            itemStyle: {
+              borderRadius: 10,
+              borderColor: '#fff',
+              borderWidth: 2
+            },
+            label: { show: false },
+            emphasis: { scale: true },
+            data: [
+              { value: 45, name: '主力资金', itemStyle: { color: '#4361ee' } },
+              { value: 30, name: '散户资金', itemStyle: { color: '#f8961e' } },
+              { value: 15, name: '机构资金', itemStyle: { color: '#4cc9f0' } },
+              { value: 10, name: '北向资金', itemStyle: { color: '#f72585' } }
+            ]
+          }
+        ]
+      };
+      capitalChart.setOption(capitalOption);
+
+      // 窗口大小改变时调整
+      window.addEventListener('resize', () => {
+        marketChart.resize();
+        capitalChart.resize();
+      });
+    }
+
+    // 加载实时数据
+    function loadRealtimeData() {
+      const stocks = [
+        { code: '000001', name: '平安银行', price: 10.25, change: 2.34, volume: '125.6万' },
+        { code: '000002', name: '万科A', price: 14.68, change: -1.28, volume: '89.3万' },
+        { code: '000858', name: '五粮液', price: 158.32, change: 1.56, volume: '45.2万' },
+        { code: '600519', name: '贵州茅台', price: 1685.50, change: 0.85, volume: '12.8万' },
+        { code: '300750', name: '宁德时代', price: 198.45, change: 3.21, volume: '67.9万' },
+        { code: '601318', name: '中国平安', price: 42.36, change: -0.56, volume: '98.4万' },
+        { code: '000333', name: '美的集团', price: 56.78, change: 1.23, volume: '34.5万' },
+        { code: '002415', name: '海康威视', price: 32.45, change: -0.89, volume: '56.7万' }
+      ];
+
+      const tbody = document.getElementById('realtimeData');
+      tbody.innerHTML = stocks.map(stock => `
+                <tr>
+                    <td>${stock.code}</td>
+                    <td>${stock.name}</td>
+                    <td>${stock.price.toFixed(2)}</td>
+                    <td class="${stock.change >= 0 ? 'badge-up' : 'badge-down'}">
+                        ${stock.change >= 0 ? '+' : ''}${stock.change}%
+                    </td>
+                    <td>${stock.volume}</td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="showDetail('${stock.code}')">
+                            <i class="fas fa-chart-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+      // 更新统计数据
+      document.getElementById('totalStocks').textContent = Math.floor(2800 + Math.random() * 100);
+      document.getElementById('activeAlerts').textContent = Math.floor(150 + Math.random() * 20);
+    }
+
+    // 加载新闻
+    function loadNews() {
+      const news = [
+        { time: '10:30', title: '美联储维持利率不变，暗示年内降息三次', source: '路透社' },
+        { time: '10:15', title: '中国2月CPI同比上涨0.7%，PPI下降2.1%', source: '国家统计局' },
+        { time: '09:50', title: '英伟达股价再创新高，市值突破2.3万亿美元', source: '华尔街见闻' },
+        { time: '09:30', title: '日本央行考虑3月结束负利率政策', source: '日经新闻' },
+        { time: '09:15', title: '黄金价格突破2200美元，创历史新高', source: 'Bloomberg' }
+      ];
+
+      const container = document.getElementById('newsContainer');
+      container.innerHTML = news.map(item => `
+                <div class="news-card">
+                    <div class="news-time">${item.time}</div>
+                    <div class="news-title">${item.title}</div>
+                    <div class="news-source">${item.source}</div>
+                </div>
+            `).join('');
+    }
+
+    // 加载热门板块
+    function loadHotSectors() {
+      const sectors = [
+        { name: '人工智能', change: 4.56, volume: '256亿' },
+        { name: '半导体', change: 3.89, volume: '189亿' },
+        { name: '新能源车', change: 2.34, volume: '145亿' },
+        { name: '算力概念', change: 5.67, volume: '98亿' }
+      ];
+
+      const container = document.getElementById('hotSectors');
+      container.innerHTML = sectors.map(sector => `
+                <div class="stat-card" style="background: white;">
+                    <div class="stat-value ${sector.change >= 0 ? 'badge-up' : 'badge-down'}">
+                        ${sector.change >= 0 ? '+' : ''}${sector.change}%
+                    </div>
+                    <div class="stat-label">${sector.name}</div>
+                    <div style="font-size: 0.8rem; color: #666;">成交 ${sector.volume}</div>
+                </div>
+            `).join('');
+    }
+
+    // 更新跑马灯
+    function updateTicker() {
+      const tickerData = [
+        { symbol: 'BTC/USD', price: 52345, change: 2.34 },
+        { symbol: 'ETH/USD', price: 3120, change: 1.56 },
+        { symbol: 'AAPL', price: 175.32, change: 0.45 },
+        { symbol: 'TSLA', price: 198.76, change: -1.23 },
+        { symbol: 'EUR/USD', price: 1.0925, change: 0.15 },
+        { symbol: '黄金', price: 2200, change: 0.89 }
+      ];
+
+      const ticker = document.getElementById('marketTicker');
+      ticker.innerHTML = tickerData.map(item => `
+                <span class="ticker-item ${item.change >= 0 ? 'up' : 'down'}">
+                    ${item.symbol} ${item.price} ${item.change >= 0 ? '▲' : '▼'} ${Math.abs(item.change)}%
+                </span>
+            `).join('');
+    }
+
+    // 显示详情
+    function showDetail(code) {
+      alert(`查看股票 ${code} 的详细分析`);
+      // 实际应用中跳转到详情页
+    }
+  </script>
+</body>
+
+</html>

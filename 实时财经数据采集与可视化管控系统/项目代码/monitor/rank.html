@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>涨跌排行榜 - 实时财经系统</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .rank-header {
+      background: linear-gradient(135deg, #00a86b, #008f5c);
+      color: white;
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 25px;
+    }
+
+    .rank-tabs {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #f0f0f0;
+      padding-bottom: 10px;
+    }
+
+    .rank-tab {
+      padding: 10px 25px;
+      cursor: pointer;
+      transition: all 0.3s;
+      border-radius: 8px 8px 0 0;
+      font-weight: 500;
+    }
+
+    .rank-tab:hover {
+      background: #f3f4f6;
+    }
+
+    .rank-tab.active {
+      background: #00a86b;
+      color: white;
+    }
+
+    .rank-item {
+      display: flex;
+      align-items: center;
+      padding: 15px;
+      border-bottom: 1px solid #f0f0f0;
+      transition: all 0.3s;
+    }
+
+    .rank-item:hover {
+      background: #f8f9fa;
+      transform: translateX(5px);
+    }
+
+    .rank-number {
+      width: 50px;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #999;
+    }
+
+    .rank-info {
+      flex: 1;
+    }
+
+    .rank-name {
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .rank-code {
+      font-size: 0.8rem;
+      color: #999;
+    }
+
+    .rank-price {
+      width: 120px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .rank-change {
+      width: 120px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .rank-market {
+      width: 100px;
+      text-align: right;
+      color: #666;
+    }
+
+    .badge-rank-1 {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+
+    .sector-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #e8f5e8;
+      color: #00a86b;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      margin: 5px;
+      border: 1px solid #c8e6c9;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="header">
+    <div class="nav-container">
+      <div class="logo">
+        <i class="fas fa-chart-line"></i>
+        <h1>FinData Pro</h1>
+      </div>
+      <nav class="nav-menu">
+        <div class="nav-item">
+          <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+        </div>
+        <div class="nav-item">
+          <a href="#" class="nav-link active"><i class="fas fa-eye"></i>实时监控</a>
+        </div>
+      </nav>
+      <div class="user-info">
+        <span class="live-indicator"></span>
+        <span>涨跌排行榜</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- 页面标题 -->
+    <div class="rank-header">
+      <h1 style="font-size: 2rem; margin-bottom: 15px;"><i class="fas fa-list-ol"></i> 涨跌排行榜</h1>
+      <p style="font-size: 1.1rem; opacity: 0.9;">实时查看全市场涨幅榜、跌幅榜、成交量榜、振幅榜</p>
+
+      <div style="display: flex; gap: 30px; margin-top: 20px; flex-wrap: wrap;">
+        <div>
+          <div style="font-size: 0.9rem; opacity: 0.8;">今日上涨</div>
+          <div style="font-size: 2rem; font-weight: 600;">2,345</div>
+        </div>
+        <div>
+          <div style="font-size: 0.9rem; opacity: 0.8;">今日下跌</div>
+          <div style="font-size: 2rem; font-weight: 600;">1,234</div>
+        </div>
+        <div>
+          <div style="font-size: 0.9rem; opacity: 0.8;">涨停家数</div>
+          <div style="font-size: 2rem; font-weight: 600;">23</div>
+        </div>
+        <div>
+          <div style="font-size: 0.9rem; opacity: 0.8;">跌停家数</div>
+          <div style="font-size: 2rem; font-weight: 600;">5</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 排行榜标签 -->
+    <div class="rank-tabs">
+      <span class="rank-tab active">涨幅榜</span>
+      <span class="rank-tab">跌幅榜</span>
+      <span class="rank-tab">成交量榜</span>
+      <span class="rank-tab">成交额榜</span>
+      <span class="rank-tab">振幅榜</span>
+      <span class="rank-tab">换手率榜</span>
+    </div>
+
+    <!-- 涨幅榜 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-arrow-up" style="color: #10b981;"></i> 涨幅榜 - 实时排名</span>
+        <span>更新时间: <span class="update-time"></span></span>
+      </div>
+
+      <div class="rank-item" style="background: #f8f9fa; font-weight: 600;">
+        <span class="rank-number">排名</span>
+        <span class="rank-info">股票</span>
+        <span class="rank-price">最新价</span>
+        <span class="rank-change">涨跌幅</span>
+        <span class="rank-market">成交量</span>
+      </div>
+
+      <div id="gainersRankList"></div>
+    </div>
+
+    <!-- 跌幅榜 -->
+    <div class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-arrow-down" style="color: #ef4444;"></i> 跌幅榜 - 实时排名</span>
+      </div>
+
+      <div class="rank-item" style="background: #f8f9fa; font-weight: 600;">
+        <span class="rank-number">排名</span>
+        <span class="rank-info">股票</span>
+        <span class="rank-price">最新价</span>
+        <span class="rank-change">涨跌幅</span>
+        <span class="rank-market">成交量</span>
+      </div>
+
+      <div id="losersRankList"></div>
+    </div>
+
+    <!-- 成交量榜 -->
+    <div class="grid-2" style="margin-top: 20px;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="fas fa-chart-bar"></i> 成交量榜</span>
+        </div>
+        <div id="volumeRankList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="fas fa-chart-line"></i> 成交额榜</span>
+        </div>
+        <div id="amountRankList"></div>
+      </div>
+    </div>
+
+    <!-- 振幅榜和换手率榜 -->
+    <div class="grid-2" style="margin-top: 20px;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="fas fa-arrows-left-right"></i> 振幅榜</span>
+        </div>
+        <div id="amplitudeRankList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title"><i class="fas fa-sync-alt"></i> 换手率榜</span>
+        </div>
+        <div id="turnoverRankList"></div>
+      </div>
+    </div>
+
+    <!-- 板块排行 -->
+    <h2 style="margin: 30px 0 20px;"><i class="fas fa-th-large"></i> 行业板块排行</h2>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">板块涨幅榜</span>
+        </div>
+        <div id="sectorGainersList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">板块跌幅榜</span>
+        </div>
+        <div id="sectorLosersList"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/main.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      loadAllRankings();
+      setInterval(() => {
+        loadAllRankings();
+      }, 5000);
+    });
+
+    function loadAllRankings() {
+      loadGainersRank();
+      loadLosersRank();
+      loadVolumeRank();
+      loadAmountRank();
+      loadAmplitudeRank();
+      loadTurnoverRank();
+      loadSectorRank();
+    }
+
+    function loadGainersRank() {
+      const gainers = [
+        { rank: 1, name: '宁德时代', code: '300750', price: 198.45, change: 10.21, volume: '67.9万' },
+        { rank: 2, name: '东方财富', code: '300059', price: 15.89, change: 8.56, volume: '89.3万' },
+        { rank: 3, name: '立讯精密', code: '002475', price: 32.56, change: 7.89, volume: '45.6万' },
+        { rank: 4, name: '五粮液', code: '000858', price: 158.32, change: 6.34, volume: '23.4万' },
+        { rank: 5, name: '比亚迪', code: '002594', price: 218.45, change: 5.67, volume: '34.5万' },
+        { rank: 6, name: '药明康德', code: '603259', price: 56.78, change: 5.12, volume: '28.9万' },
+        { rank: 7, name: '隆基绿能', code: '601012', price: 22.34, change: 4.89, volume: '56.7万' },
+        { rank: 8, name: '紫金矿业', code: '601899', price: 12.45, change: 4.56, volume: '78.9万' },
+        { rank: 9, name: '中兴通讯', code: '000063', price: 28.67, change: 4.23, volume: '45.6万' },
+        { rank: 10, name: '海康威视', code: '002415', price: 34.56, change: 3.98, volume: '34.2万' }
+      ];
+
+      const list = document.getElementById('gainersRankList');
+      list.innerHTML = gainers.map(item => `
+                <div class="rank-item">
+                    <span class="rank-number">${item.rank}</span>
+                    <div class="rank-info">
+                        <div class="rank-name">${item.name}</div>
+                        <div class="rank-code">${item.code}</div>
+                    </div>
+                    <span class="rank-price">${item.price.toFixed(2)}</span>
+                    <span class="rank-change">
+                        <span class="badge-up">+${item.change}%</span>
+                    </span>
+                    <span class="rank-market">${item.volume}</span>
+                </div>
+            `).join('');
+    }
+
+    function loadLosersRank() {
+      const losers = [
+        { rank: 1, name: '招商银行', code: '600036', price: 32.45, change: -5.67, volume: '56.7万' },
+        { rank: 2, name: '中国平安', code: '601318', price: 42.36, change: -4.89, volume: '98.4万' },
+        { rank: 3, name: '兴业银行', code: '601166', price: 16.78, change: -4.34, volume: '45.8万' },
+        { rank: 4, name: '万科A', code: '000002', price: 14.68, change: -3.98, volume: '89.3万' },
+        { rank: 5, name: '美的集团', code: '000333', price: 56.78, change: -3.56, volume: '34.5万' },
+        { rank: 6, name: '长江电力', code: '600900', price: 24.56, change: -3.21, volume: '23.4万' },
+        { rank: 7, name: '中国建筑', code: '601668', price: 5.23, change: -2.98, volume: '156.7万' },
+        { rank: 8, name: '农业银行', code: '601288', price: 3.89, change: -2.67, volume: '234.5万' },
+        { rank: 9, name: '工商银行', code: '601398', price: 4.56, change: -2.34, volume: '189.6万' },
+        { rank: 10, name: '中国银行', code: '601988', price: 3.45, change: -2.12, volume: '145.8万' }
+      ];
+
+      const list = document.getElementById('losersRankList');
+      list.innerHTML = losers.map(item => `
+                <div class="rank-item">
+                    <span class="rank-number">${item.rank}</span>
+                    <div class="rank-info">
+                        <div class="rank-name">${item.name}</div>
+                        <div class="rank-code">${item.code}</div>
+                    </div>
+                    <span class="rank-price">${item.price.toFixed(2)}</span>
+                    <span class="rank-change">
+                        <span class="badge-down">${item.change}%</span>
+                    </span>
+                    <span class="rank-market">${item.volume}</span>
+                </div>
+            `).join('');
+    }
+
+    function loadVolumeRank() {
+      const volumes = [
+        { rank: 1, name: '农业银行', code: '601288', volume: '234.5万', price: 3.89 },
+        { rank: 2, name: '工商银行', code: '601398', volume: '189.6万', price: 4.56 },
+        { rank: 3, name: '中国建筑', code: '601668', volume: '156.7万', price: 5.23 },
+        { rank: 4, name: '中国银行', code: '601988', volume: '145.8万', price: 3.45 },
+        { rank: 5, name: '中国平安', code: '601318', volume: '98.4万', price: 42.36 }
+      ];
+
+      const list = document.getElementById('volumeRankList');
+      list.innerHTML = volumes.map(item => `
+                <div class="rank-item">
+                    <span class="rank-number">${item.rank}</span>
+                    <div class="rank-info">
+                        <div class="rank-name">${item.name}</div>
+                        <div class="rank-code">${item.code}</div>
+                    </div>
+                    <span class="rank-price">${item.price.toFixed(2)}</span>
+                    <span class="rank-market">${item.volume}</span>
+                </div>
+            `).join('');
+    }
+
+    function loadAmountRank() {
+      const amounts = [
+        { rank: 1, name: '宁德时代', code: '300750', amount: '13.5亿', price: 198.45 },
+        { rank: 2, name: '贵州茅台', code: '600519', amount: '12.8亿', price: 1685.50 },
+        { rank: 3, name: '东方财富', code: '300059', amount: '8.9亿', price: 15.89 },
+        { rank: 4, name: '五粮液', code: '000858', amount: '7.2亿', price: 158.32 },
+        { rank: 5, name: '比亚迪', code: '002594', amount: '6.8亿', price: 218.45 }
+      ];
+
+      const list = document.getElementById('amountRankList');
+      list.innerHTML = amounts.map(item => `
+                <div class="rank-item">
+                    <span class="rank-number">${item.rank}</span>
+                    <div class="rank-info">
+                        <div class="rank-name">${item.name}</div>
+                        <div class="rank-code">${item.code}</div>
+                    </div>
+                    <span class="rank-price">${item.price.toFixed(2)}</span>
+                    <span class="rank-market">${item.amount}</span>
+                </div>
+            `).join('');
+    }
+
+    function loadAmplitudeRank() {
+      const amplitudes = [
+        { rank: 1, name: '宁德时代', code: '300750', amplitude: '12.34%', price: 198.45 },
+        { rank: 2, name: '东方财富', code: '300059', amplitude: '11.23%', price: 15.89 },
+        { rank: 3, name: '立讯精密', code: '002475', amplitude: '10.45%', price: 32.56 },
+        { rank: 4, name: '药明康德', code: '603259', amplitude: '9.87%', price: 56.78 },
+        { rank: 5, name: '隆基绿能', code: '601012', amplitude: '8.92%', price: 22.34 }
+      ];
+
+      const list = document.getElementById('amplitudeRankList');
+      list.innerHTML = amplitudes.map(item => `
+                <div class="rank-item">
+                    <span class="rank-number">${item.rank}</span>
+                    <div class="rank-info">
+                        <div class="rank-name">${item.name}</div>
+                        <div class="rank-code">${item.code}</div>
+                    </div>
+                    <span class="rank-price">${item.price.toFixed(2)}</span>
+                    <span class="rank-change">
+                        <span class="badge-up">${item.amplitude}</span>
+                    </span>
+                </div>
+            `).join('');
+    }
+
+    function loadTurnoverRank() {
+      const turnovers = [
+        { rank: 1, name: '东方财富', code: '300059', turnover: '15.67%', price: 15.89 },
+        { rank: 2, name: '宁德时代', code: '300750', turnover: '12.34%', price: 198.45 },
+        { rank: 3, name: '立讯精密', code: '002475', turnover: '10.89%', price: 32.56 },
+        { rank: 4, name: '药明康德', code: '603259', turnover: '9.45%', price: 56.78 },
+        { rank: 5, name: '隆基绿能', code: '601012', turnover: '8.23%', price: 22.34 }
+      ];
+
+      const list = document.getElementById('turnoverRankList');
+      list.innerHTML = turnovers.map(item => `
+                <div class="rank-item">
+                    <span class="rank-number">${item.rank}</span>
+                    <div class="rank-info">
+                        <div class="rank-name">${item.name}</div>
+                        <div class="rank-code">${item.code}</div>
+                    </div>
+                    <span class="rank-price">${item.price.toFixed(2)}</span>
+                    <span class="rank-change">${item.turnover}</span>
+                </div>
+            `).join('');
+    }
+
+    function loadSectorRank() {
+      const sectorGainers = [
+        { name: '半导体', change: 3.45 },
+        { name: '软件开发', change: 2.89 },
+        { name: '通信设备', change: 2.67 },
+        { name: '消费电子', change: 2.34 },
+        { name: '互联网服务', change: 2.12 }
+      ];
+
+      const sectorLosers = [
+        { name: '银行', change: -1.89 },
+        { name: '保险', change: -1.67 },
+        { name: '房地产开发', change: -1.45 },
+        { name: '钢铁行业', change: -1.23 },
+        { name: '煤炭行业', change: -1.12 }
+      ];
+
+      document.getElementById('sectorGainersList').innerHTML = sectorGainers.map((sector, index) => `
+                <div class="rank-item">
+                    <span class="rank-number">${index + 1}</span>
+                    <span class="rank-info">${sector.name}</span>
+                    <span class="rank-change">
+                        <span class="badge-up">+${sector.change}%</span>
+                    </span>
+                </div>
+            `).join('');
+
+      document.getElementById('sectorLosersList').innerHTML = sectorLosers.map((sector, index) => `
+                <div class="rank-item">
+                    <span class="rank-number">${index + 1}</span>
+                    <span class="rank-info">${sector.name}</span>
+                    <span class="rank-change">
+                        <span class="badge-down">${sector.change}%</span>
+                    </span>
+                </div>
+            `).join('');
+    }
+  </script>
+</body>
+
+</html>

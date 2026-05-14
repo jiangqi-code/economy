@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>资金流向 - 实时财经系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .capital-header {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .flow-indicator {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            margin-right: 15px;
+        }
+        
+        .flow-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        
+        .flow-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 15px 0;
+        }
+        
+        .flow-value.inflow { color: #10b981; }
+        .flow-value.outflow { color: #ef4444; }
+        
+        .flow-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .sector-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .sector-name {
+            font-weight: 500;
+        }
+        
+        .sector-flow-bar {
+            width: 200px;
+            height: 8px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .sector-flow-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .stock-flow-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #f0f0f0;
+            transition: all 0.3s;
+        }
+        
+        .stock-flow-item:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+        
+        .stock-rank {
+            width: 30px;
+            font-weight: 600;
+            color: #999;
+        }
+        
+        .stock-info {
+            flex: 1;
+        }
+        
+        .stock-name {
+            font-weight: 500;
+        }
+        
+        .stock-code {
+            font-size: 0.8rem;
+            color: #999;
+        }
+        
+        .stock-flow {
+            width: 120px;
+            text-align: right;
+            font-weight: 600;
+        }
+        
+        .stock-flow.inflow { color: #10b981; }
+        .stock-flow.outflow { color: #ef4444; }
+        
+        .time-tab {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .time-tab-item {
+            padding: 8px 20px;
+            background: #f3f4f6;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .time-tab-item.active {
+            background: #059669;
+            color: white;
+        }
+        
+        .heat-bar {
+            display: flex;
+            height: 40px;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+        
+        .heat-bar-inflow {
+            background: #10b981;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .heat-bar-outflow {
+            background: #ef4444;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="nav-container">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>FinData Pro</h1>
+            </div>
+            <nav class="nav-menu">
+                <div class="nav-item">
+                    <a href="../index.html" class="nav-link"><i class="fas fa-home"></i>首页</a>
+                </div>
+                <div class="nav-item">
+                    <a href="#" class="nav-link active"><i class="fas fa-eye"></i>实时监控</a>
+                </div>
+            </nav>
+            <div class="user-info">
+                <span class="live-indicator"></span>
+                <span>资金流向</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- 页面标题 -->
+        <div class="capital-header">
+            <h1 style="font-size: 2rem; margin-bottom: 15px;"><i class="fas fa-money-bill-wave"></i> 资金流向监控</h1>
+            <p style="font-size: 1.1rem; opacity: 0.9;">实时监控主力资金、北向资金、板块资金流向</p>
+            
+            <div style="display: flex; gap: 30px; margin-top: 20px; flex-wrap: wrap;">
+                <div>
+                    <div style="font-size: 0.9rem; opacity: 0.8;">主力资金</div>
+                    <div style="font-size: 2rem; font-weight: 600;">+156.8亿</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.9rem; opacity: 0.8;">北向资金</div>
+                    <div style="font-size: 2rem; font-weight: 600;">+45.6亿</div>
+                </div>
+                <div>
+                    <div style="font-size: 0.9rem; opacity: 0.8;">散户资金</div>
+                    <div style="font-size: 2rem; font-weight: 600;">-23.4亿</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 时间标签 -->
+        <div class="time-tab">
+            <span class="time-tab-item active">今日</span>
+            <span class="time-tab-item">近5日</span>
+            <span class="time-tab-item">近20日</span>
+            <span class="time-tab-item">今年以来</span>
+        </div>
+
+        <!-- 资金流向总览 -->
+        <div class="grid-4" style="margin-bottom: 20px;">
+            <div class="flow-card">
+                <i class="fas fa-arrow-up" style="color: #10b981; font-size: 2rem;"></i>
+                <div class="flow-value inflow">+245.6亿</div>
+                <div class="flow-label">主力流入</div>
+            </div>
+            <div class="flow-card">
+                <i class="fas fa-arrow-down" style="color: #ef4444; font-size: 2rem;"></i>
+                <div class="flow-value outflow">-88.8亿</div>
+                <div class="flow-label">主力流出</div>
+            </div>
+            <div class="flow-card">
+                <i class="fas fa-arrow-up" style="color: #10b981; font-size: 2rem;"></i>
+                <div class="flow-value inflow">+89.3亿</div>
+                <div class="flow-label">超大单流入</div>
+            </div>
+            <div class="flow-card">
+                <i class="fas fa-arrow-up" style="color: #10b981; font-size: 2rem;"></i>
+                <div class="flow-value inflow">+67.5亿</div>
+                <div class="flow-label">大单流入</div>
+            </div>
+        </div>
+
+        <!-- 净流入热力图 -->
+        <div class="card" style="margin-bottom: 20px;">
+            <div class="card-header">
+                <span class="card-title"><i class="fas fa-fire"></i> 实时净流入分布</span>
+            </div>
+            <div class="heat-bar">
+                <div class="heat-bar-inflow" style="width: 65%;">净流入 156.8亿 (65%)</div>
+                <div class="heat-bar-outflow" style="width: 35%;">净流出 84.3亿 (35%)</div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="grid-2" style="margin-bottom: 20px;">
+            <div class="chart-container">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-line"></i> 资金流向趋势</span>
+                </div>
+                <div id="capitalTrendChart" style="height: 300px;"></div>
+            </div>
+            
+            <div class="chart-container">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-chart-pie"></i> 资金类型分布</span>
+                </div>
+                <div id="capitalTypeChart" style="height: 300px;"></div>
+            </div>
+        </div>
+
+        <!-- 板块资金流向 -->
+        <h2 style="margin: 20px 0;"><i class="fas fa-chart-pie"></i> 行业板块资金流向</h2>
+        <div class="card" style="margin-bottom: 20px;">
+            <div id="sectorFlowList"></div>
+        </div>
+
+        <!-- 个股资金流向榜 -->
+        <div class="grid-2" style="margin-top: 20px;">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-arrow-up" style="color: #10b981;"></i> 资金流入榜</span>
+                </div>
+                <div id="inflowStocks"></div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fas fa-arrow-down" style="color: #ef4444;"></i> 资金流出榜</span>
+                </div>
+                <div id="outflowStocks"></div>
+            </div>
+        </div>
+
+        <!-- 北向资金 -->
+        <h2 style="margin: 20px 0;"><i class="fas fa-globe"></i> 北向资金监控</h2>
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">北向资金走势</span>
+                </div>
+                <div id="northboundChart" style="height: 250px;"></div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">北向资金十大成交股</span>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>股票</th>
+                            <th>买入</th>
+                            <th>卖出</th>
+                            <th>净买入</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>贵州茅台</td>
+                            <td>8.2亿</td>
+                            <td>3.1亿</td>
+                            <td class="badge-up">+5.1亿</td>
+                        </tr>
+                        <tr>
+                            <td>宁德时代</td>
+                            <td>6.5亿</td>
+                            <td>2.8亿</td>
+                            <td class="badge-up">+3.7亿</td>
+                        </tr>
+                        <tr>
+                            <td>五粮液</td>
+                            <td>4.3亿</td>
+                            <td>5.6亿</td>
+                            <td class="badge-down">-1.3亿</td>
+                        </tr>
+                        <tr>
+                            <td>美的集团</td>
+                            <td>3.8亿</td>
+                            <td>2.1亿</td>
+                            <td class="badge-up">+1.7亿</td>
+                        </tr>
+                        <tr>
+                            <td>招商银行</td>
+                            <td>2.9亿</td>
+                            <td>3.8亿</td>
+                            <td class="badge-down">-0.9亿</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="../js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initCapitalCharts();
+            loadSectorFlow();
+            loadStockFlow();
+        });
+
+        function initCapitalCharts() {
+            // 资金流向趋势图
+            const trendChart = echarts.init(document.getElementById('capitalTrendChart'));
+            trendChart.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['主力净流入', '北向资金', '散户资金'] },
+                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: ['09:30', '10:30', '11:30', '13:30', '14:30', '15:00']
+                },
+                yAxis: { type: 'value', name: '资金 (亿)' },
+                series: [
+                    {
+                        name: '主力净流入',
+                        type: 'line',
+                        data: [20, 45, 60, 55, 70, 68],
+                        smooth: true,
+                        lineStyle: { color: '#4361ee' },
+                        areaStyle: { color: 'rgba(67, 97, 238, 0.1)' }
+                    },
+                    {
+                        name: '北向资金',
+                        type: 'line',
+                        data: [10, 25, 35, 40, 45, 43],
+                        smooth: true,
+                        lineStyle: { color: '#10b981' }
+                    },
+                    {
+                        name: '散户资金',
+                        type: 'line',
+                        data: [-5, -10, -15, -12, -18, -20],
+                        smooth: true,
+                        lineStyle: { color: '#ef4444' }
+                    }
+                ]
+            });
+
+            // 资金类型分布
+            const typeChart = echarts.init(document.getElementById('capitalTypeChart'));
+            typeChart.setOption({
+                tooltip: { trigger: 'item' },
+                legend: { orient: 'vertical', left: 'left' },
+                series: [{
+                    type: 'pie',
+                    radius: ['50%', '70%'],
+                    data: [
+                        { value: 45, name: '主力资金', itemStyle: { color: '#4361ee' } },
+                        { value: 30, name: '北向资金', itemStyle: { color: '#10b981' } },
+                        { value: 15, name: '机构资金', itemStyle: { color: '#f59e0b' } },
+                        { value: 10, name: '散户资金', itemStyle: { color: '#6b7280' } }
+                    ]
+                }]
+            });
+
+            // 北向资金走势
+            const northChart = echarts.init(document.getElementById('northboundChart'));
+            northChart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: { data: ['周一', '周二', '周三', '周四', '周五'] },
+                yAxis: {},
+                series: [{
+                    type: 'bar',
+                    data: [25, 32, 28, 45, 38],
+                    itemStyle: {
+                        color: function(params) {
+                            return params.data >= 0 ? '#10b981' : '#ef4444';
+                        }
+                    }
+                }]
+            });
+
+            window.addEventListener('resize', () => {
+                trendChart.resize();
+                typeChart.resize();
+                northChart.resize();
+            });
+        }
+
+        function loadSectorFlow() {
+            const sectors = [
+                { name: '科技', inflow: 45.6, outflow: 12.3, net: 33.3 },
+                { name: '金融', inflow: 23.4, outflow: 34.5, net: -11.1 },
+                { name: '医药', inflow: 34.5, outflow: 21.2, net: 13.3 },
+                { name: '消费', inflow: 28.9, outflow: 25.6, net: 3.3 },
+                { name: '能源', inflow: 12.3, outflow: 18.9, net: -6.6 },
+                { name: '材料', inflow: 15.6, outflow: 22.3, net: -6.7 },
+                { name: '工业', inflow: 26.7, outflow: 24.5, net: 2.2 },
+                { name: '地产', inflow: 8.9, outflow: 15.6, net: -6.7 }
+            ];
+
+            const list = document.getElementById('sectorFlowList');
+            list.innerHTML = sectors.map(sector => {
+                const total = sector.inflow + sector.outflow;
+                const inflowPercent = (sector.inflow / total * 100).toFixed(1);
+                return `
+                    <div class="sector-flow">
+                        <span class="sector-name">${sector.name}</span>
+                        <div style="flex: 1; margin: 0 20px;">
+                            <div class="sector-flow-bar">
+                                <div class="sector-flow-fill" style="width: ${inflowPercent}%; background: ${sector.net >= 0 ? '#10b981' : '#ef4444'};"></div>
+                            </div>
+                        </div>
+                        <span style="width: 100px; text-align: right; color: ${sector.net >= 0 ? '#10b981' : '#ef4444'};">
+                            ${sector.net >= 0 ? '+' : ''}${sector.net.toFixed(1)}亿
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function loadStockFlow() {
+            const inflowStocks = [
+                { rank: 1, name: '宁德时代', code: '300750', flow: 8.5 },
+                { rank: 2, name: '贵州茅台', code: '600519', flow: 6.8 },
+                { rank: 3, name: '东方财富', code: '300059', flow: 5.2 },
+                { rank: 4, name: '五粮液', code: '000858', flow: 4.7 },
+                { rank: 5, name: '比亚迪', code: '002594', flow: 4.1 }
+            ];
+
+            const outflowStocks = [
+                { rank: 1, name: '招商银行', code: '600036', flow: -5.6 },
+                { rank: 2, name: '中国平安', code: '601318', flow: -4.8 },
+                { rank: 3, name: '兴业银行', code: '601166', flow: -3.9 },
+                { rank: 4, name: '万科A', code: '000002', flow: -3.2 },
+                { rank: 5, name: '美的集团', code: '000333', flow: -2.8 }
+            ];
+
+            document.getElementById('inflowStocks').innerHTML = inflowStocks.map(stock => `
+                <div class="stock-flow-item">
+                    <span class="stock-rank">${stock.rank}</span>
+                    <div class="stock-info">
+                        <div class="stock-name">${stock.name}</div>
+                        <div class="stock-code">${stock.code}</div>
+                    </div>
+                    <span class="stock-flow inflow">+${stock.flow}亿</span>
+                </div>
+            `).join('');
+
+            document.getElementById('outflowStocks').innerHTML = outflowStocks.map(stock => `
+                <div class="stock-flow-item">
+                    <span class="stock-rank">${stock.rank}</span>
+                    <div class="stock-info">
+                        <div class="stock-name">${stock.name}</div>
+                        <div class="stock-code">${stock.code}</div>
+                    </div>
+                    <span class="stock-flow outflow">${stock.flow}亿</span>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>

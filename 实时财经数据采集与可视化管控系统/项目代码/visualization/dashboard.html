@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据大屏 - 实时财经系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+        }
+        
+        .dashboard-header {
+            background: #1e293b;
+            border-bottom: 2px solid #334155;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .dashboard-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .dashboard-time {
+            background: #334155;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            padding: 20px;
+        }
+        
+        .dashboard-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        .card-header {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-value {
+            font-size: 2.2rem;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+        
+        .card-change {
+            font-size: 0.9rem;
+        }
+        
+        .change-up {
+            color: #10b981;
+        }
+        
+        .change-down {
+            color: #ef4444;
+        }
+        
+        .full-width {
+            grid-column: span 2;
+        }
+        
+        .dashboard-chart {
+            height: 300px;
+            width: 100%;
+        }
+        
+        .metric-mini {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .ranking-list {
+            margin-top: 15px;
+        }
+        
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #334155;
+        }
+        
+        .ranking-rank {
+            width: 30px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+        
+        .ranking-name {
+            flex: 1;
+        }
+        
+        .ranking-price {
+            width: 100px;
+            text-align: right;
+            font-weight: 600;
+        }
+        
+        .ranking-change {
+            width: 80px;
+            text-align: right;
+        }
+        
+        .progress-bar {
+            background: #334155;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa);
+            border-radius: 4px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+        
+        .status-up { background: #10b981; }
+        .status-down { background: #ef4444; }
+        .status-warning { background: #f59e0b; }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <div class="dashboard-title">
+            <i class="fas fa-chart-line"></i> FinData Pro · 数据监控大屏
+        </div>
+        <div class="dashboard-time">
+            <i class="far fa-clock"></i> <span class="update-time"></span> · 实时更新
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <!-- 第一行：关键指标 -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>上证指数</span>
+                <span class="status-indicator status-up"></span>
+            </div>
+            <div class="card-value">3,245.67</div>
+            <div class="card-change change-up">+23.45 (0.73%)</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 73%;"></div>
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>深证成指</span>
+                <span class="status-indicator status-up"></span>
+            </div>
+            <div class="card-value">10,234.89</div>
+            <div class="card-change change-up">+156.78 (1.56%)</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 82%;"></div>
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>创业板指</span>
+                <span class="status-indicator status-up"></span>
+            </div>
+            <div class="card-value">1,856.34</div>
+            <div class="card-change change-up">+32.45 (1.78%)</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 78%;"></div>
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>科创50</span>
+                <span class="status-indicator status-down"></span>
+            </div>
+            <div class="card-value">823.45</div>
+            <div class="card-change change-down">-5.67 (-0.68%)</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 32%;"></div>
+            </div>
+        </div>
+
+        <!-- 第二行：主要图表 -->
+        <div class="dashboard-card full-width">
+            <div class="card-header">
+                <span>主要指数走势</span>
+                <span>实时更新</span>
+            </div>
+            <div id="indexTrendChart" class="dashboard-chart"></div>
+        </div>
+
+        <div class="dashboard-card full-width">
+            <div class="card-header">
+                <span>板块轮动热力图</span>
+            </div>
+            <div id="sectorHeatmapChart" class="dashboard-chart"></div>
+        </div>
+
+        <!-- 第三行：资金流向 -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>主力资金流向</span>
+            </div>
+            <div class="metric-mini">
+                <span>主力净流入</span>
+                <span class="change-up">+156.8亿</span>
+            </div>
+            <div class="metric-mini">
+                <span>超大单净流入</span>
+                <span class="change-up">+89.3亿</span>
+            </div>
+            <div class="metric-mini">
+                <span>大单净流入</span>
+                <span class="change-up">+67.5亿</span>
+            </div>
+            <div class="metric-mini">
+                <span>中单净流出</span>
+                <span class="change-down">-45.6亿</span>
+            </div>
+            <div class="metric-mini">
+                <span>小单净流出</span>
+                <span class="change-down">-112.4亿</span>
+            </div>
+            <div id="capitalChart" style="height: 150px; margin-top: 15px;"></div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>北向资金</span>
+            </div>
+            <div class="card-value change-up">+45.6亿</div>
+            <div class="card-change">连续5日净流入</div>
+            <div id="northboundChart" style="height: 200px; margin-top: 15px;"></div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>市场情绪</span>
+            </div>
+            <div class="card-value">65.8</div>
+            <div class="card-change">积极</div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: 65.8%;"></div>
+            </div>
+            <div class="metric-mini" style="margin-top: 15px;">
+                <span>上涨家数</span>
+                <span class="change-up">2,345</span>
+            </div>
+            <div class="metric-mini">
+                <span>下跌家数</span>
+                <span class="change-down">1,234</span>
+            </div>
+            <div class="metric-mini">
+                <span>涨停家数</span>
+                <span class="change-up">23</span>
+            </div>
+            <div class="metric-mini">
+                <span>跌停家数</span>
+                <span class="change-down">5</span>
+            </div>
+        </div>
+
+        <!-- 第四行：涨幅榜和跌幅榜 -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>涨幅榜</span>
+            </div>
+            <div class="ranking-list">
+                <div class="ranking-item">
+                    <span class="ranking-rank">1</span>
+                    <span class="ranking-name">宁德时代</span>
+                    <span class="ranking-price">198.45</span>
+                    <span class="ranking-change change-up">+10.21%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">2</span>
+                    <span class="ranking-name">东方财富</span>
+                    <span class="ranking-price">15.89</span>
+                    <span class="ranking-change change-up">+8.56%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">3</span>
+                    <span class="ranking-name">立讯精密</span>
+                    <span class="ranking-price">32.56</span>
+                    <span class="ranking-change change-up">+7.89%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">4</span>
+                    <span class="ranking-name">五粮液</span>
+                    <span class="ranking-price">158.32</span>
+                    <span class="ranking-change change-up">+6.34%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">5</span>
+                    <span class="ranking-name">比亚迪</span>
+                    <span class="ranking-price">218.45</span>
+                    <span class="ranking-change change-up">+5.67%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>跌幅榜</span>
+            </div>
+            <div class="ranking-list">
+                <div class="ranking-item">
+                    <span class="ranking-rank">1</span>
+                    <span class="ranking-name">招商银行</span>
+                    <span class="ranking-price">32.45</span>
+                    <span class="ranking-change change-down">-5.67%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">2</span>
+                    <span class="ranking-name">中国平安</span>
+                    <span class="ranking-price">42.36</span>
+                    <span class="ranking-change change-down">-4.89%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">3</span>
+                    <span class="ranking-name">兴业银行</span>
+                    <span class="ranking-price">16.78</span>
+                    <span class="ranking-change change-down">-4.34%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">4</span>
+                    <span class="ranking-name">万科A</span>
+                    <span class="ranking-price">14.68</span>
+                    <span class="ranking-change change-down">-3.98%</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">5</span>
+                    <span class="ranking-name">美的集团</span>
+                    <span class="ranking-price">56.78</span>
+                    <span class="ranking-change change-down">-3.56%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第五行：成交量榜和成交额榜 -->
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>成交量榜</span>
+            </div>
+            <div class="ranking-list">
+                <div class="ranking-item">
+                    <span class="ranking-rank">1</span>
+                    <span class="ranking-name">农业银行</span>
+                    <span class="ranking-price">3.89</span>
+                    <span class="ranking-change">234.5万</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">2</span>
+                    <span class="ranking-name">工商银行</span>
+                    <span class="ranking-price">4.56</span>
+                    <span class="ranking-change">189.6万</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">3</span>
+                    <span class="ranking-name">中国建筑</span>
+                    <span class="ranking-price">5.23</span>
+                    <span class="ranking-change">156.7万</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-card">
+            <div class="card-header">
+                <span>成交额榜</span>
+            </div>
+            <div class="ranking-list">
+                <div class="ranking-item">
+                    <span class="ranking-rank">1</span>
+                    <span class="ranking-name">宁德时代</span>
+                    <span class="ranking-price">198.45</span>
+                    <span class="ranking-change">13.5亿</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">2</span>
+                    <span class="ranking-name">贵州茅台</span>
+                    <span class="ranking-price">1685.50</span>
+                    <span class="ranking-change">12.8亿</span>
+                </div>
+                <div class="ranking-item">
+                    <span class="ranking-rank">3</span>
+                    <span class="ranking-name">东方财富</span>
+                    <span class="ranking-price">15.89</span>
+                    <span class="ranking-change">8.9亿</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initDashboardCharts();
+            startDashboardUpdates();
+        });
+
+        function initDashboardCharts() {
+            // 指数走势图
+            const trendChart = echarts.init(document.getElementById('indexTrendChart'));
+            const times = ['09:30', '10:30', '11:30', '13:30', '14:30', '15:00'];
+            
+            trendChart.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '3%', bottom: '3%', containLabel: true },
+                xAxis: { type: 'category', data: times, axisLabel: { color: '#94a3b8' } },
+                yAxis: { type: 'value', axisLabel: { color: '#94a3b8' } },
+                legend: { textStyle: { color: '#94a3b8' } },
+                series: [
+                    {
+                        name: '上证指数',
+                        type: 'line',
+                        data: [3220, 3230, 3245, 3235, 3240, 3245],
+                        smooth: true,
+                        lineStyle: { color: '#60a5fa' }
+                    },
+                    {
+                        name: '深证成指',
+                        type: 'line',
+                        data: [10100, 10150, 10200, 10180, 10220, 10234],
+                        smooth: true,
+                        lineStyle: { color: '#a78bfa' }
+                    }
+                ]
+            });
+
+            // 资金流向图
+            const capitalChart = echarts.init(document.getElementById('capitalChart'));
+            capitalChart.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '3%', bottom: '3%', containLabel: true },
+                xAxis: { type: 'category', data: ['主力', '超大单', '大单', '中单', '小单'], axisLabel: { color: '#94a3b8' } },
+                yAxis: { type: 'value', axisLabel: { color: '#94a3b8' } },
+                series: [{
+                    type: 'bar',
+                    data: [156.8, 89.3, 67.5, -45.6, -112.4],
+                    itemStyle: {
+                        color: function(params) {
+                            return params.data >= 0 ? '#10b981' : '#ef4444';
+                        }
+                    }
+                }]
+            });
+
+            // 北向资金图
+            const northChart = echarts.init(document.getElementById('northboundChart'));
+            northChart.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '3%', bottom: '3%', containLabel: true },
+                xAxis: { type: 'category', data: ['周一', '周二', '周三', '周四', '周五'], axisLabel: { color: '#94a3b8' } },
+                yAxis: { type: 'value', axisLabel: { color: '#94a3b8' } },
+                series: [{
+                    type: 'bar',
+                    data: [25.6, 32.8, 28.4, 45.6, 38.9],
+                    itemStyle: { color: '#60a5fa' }
+                }]
+            });
+
+            // 板块热力图
+            const heatmapChart = echarts.init(document.getElementById('sectorHeatmapChart'));
+            const sectors = ['科技', '金融', '医药', '消费', '能源', '材料', '工业', '地产'];
+            const data = [2.34, -0.56, 1.23, 0.89, -1.45, -0.78, 0.45, -1.89];
+            
+            heatmapChart.setOption({
+                tooltip: { trigger: 'item' },
+                xAxis: { type: 'category', data: sectors, axisLabel: { color: '#94a3b8' } },
+                yAxis: { type: 'category', data: ['涨跌幅'], axisLabel: { color: '#94a3b8' } },
+                visualMap: {
+                    min: -3,
+                    max: 3,
+                    calculable: true,
+                    inRange: { color: ['#ef4444', '#f1f5f9', '#10b981'] }
+                },
+                series: [{
+                    type: 'heatmap',
+                    data: data.map((value, index) => [index, 0, value]),
+                    label: {
+                        show: true,
+                        formatter: function(params) {
+                            return params.data[2].toFixed(2) + '%';
+                        },
+                        color: '#fff'
+                    }
+                }]
+            });
+
+            window.addEventListener('resize', () => {
+                trendChart.resize();
+                capitalChart.resize();
+                northChart.resize();
+                heatmapChart.resize();
+            });
+        }
+
+        function startDashboardUpdates() {
+            setInterval(() => {
+                // 更新卡片数值
+                const cards = document.querySelectorAll('.card-value');
+                cards.forEach(card => {
+                    if (!card.closest('.ranking-list')) {
+                        const currentValue = parseFloat(card.textContent.replace(',', ''));
+                        const change = (Math.random() - 0.5) * 10;
+                        const newValue = (currentValue + change).toFixed(2);
+                        card.textContent = newValue.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                    }
+                });
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
